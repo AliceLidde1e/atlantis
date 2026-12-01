@@ -265,9 +265,12 @@ $('#detail-back').onclick=()=>{captureDetailPosition();history.back();};
 function detailAddLabel(zone,qty){const name=zone==='main'?'Main':'Sideboard';return `<span class="detail-action-full">Add to ${name} (${qty})</span><span class="detail-action-short">${zone==='main'?'Main':'Side'} + (${qty})</span>`;}
 function cardRulesMarkup(card){
  return `<section class="card-rules" aria-label="能力テキスト">
+ <div class="card-rules-toolbar">
  <div class="card-rules-switch" role="group" aria-label="能力テキストの言語">
- <button type="button" data-rules-language="ja" aria-controls="card-rules-ja" aria-pressed="true">JPN-TEXT</button>
- <button type="button" data-rules-language="en" aria-controls="card-rules-en" aria-pressed="false">OracleText</button>
+ <button type="button" data-rules-language="ja" aria-controls="card-rules-ja" aria-pressed="true">JPN-TXT</button>
+ <button type="button" data-rules-language="en" aria-controls="card-rules-en" aria-pressed="false">OracleTEXT</button>
+ </div>
+ <a class="file-button card-scryfall" href="${esc(card.japaneseNameSource||card.url)}" target="_blank" rel="noopener noreferrer">View on Scryfall</a>
  </div>
  <div aria-live="polite">
  <p id="card-rules-ja" class="oracle" lang="ja">${esc(card.oracleJa||(card.oracle?'日本語テキストは未収録です。':'能力テキストなし'))}</p>
@@ -287,8 +290,7 @@ $('#detail-body').addEventListener('click',event=>{
 function openCard(id){
  const c=cardMap.get(id);if(!c)return;
  const related=decks.filter(d=>[...d.main,...d.side].some(l=>l.id===id));
- const subs=subtypes(c);
- showDetail(`<div class="detail-top"><div>${imageMarkup(c)}</div><div>${subs.length?`<p class="detail-subtypes eyebrow">${esc(subs.join(' / '))}</p>`:''}<h1 class="card-detail-name"><span>${esc(cardName(c))}</span>${c.ja?`<span class="card-name-separator">/</span><span class="card-english-title">${esc(c.name)}</span>`:''}</h1><p class="hint"><a href="${esc(c.japaneseNameSource||c.url)}" target="_blank" rel="noopener noreferrer">Scryfallで見る</a></p><p>${esc(c.type.split(' // ').map(face=>face.split(' — ')[0]).join(' // '))}</p>${cardRulesMarkup(c)}</div></div><h2>このカードを使う掲載デッキ</h2>${related.length?related.map(d=>`<p class="related-deck"><button class="link-button" data-deck="${d.id}">${esc(d.name)}</button><span class="related-deck-info">${esc(d.author)} · ${confirmedDeckDate(d)?`開催日：<time datetime="${confirmedDeckDate(d)}">${confirmedDeckDate(d)}</time>`:'開催日未登録'}</span> ${d.sample?'<span class="badge">サンプル</span>':''}</p>`).join(''):'<p>掲載デッキには採用例がありません。</p>'}`,'card',id);
+ showDetail(`<div class="detail-top"><div>${imageMarkup(c)}</div><div><h1 class="card-detail-name"><span>${esc(cardName(c))}</span>${c.ja?`<span class="card-name-separator">/</span><span class="card-english-title">${esc(c.name)}</span>`:''}</h1>${c.manaCost?`<p class="card-detail-mana" aria-label="Mana Cost">${esc(c.manaCost)}</p>`:''}<p class="card-detail-type">${esc(c.type.replaceAll(' — ',' - '))}</p>${cardRulesMarkup(c)}</div></div><h2>このカードを使う掲載デッキ</h2>${related.length?related.map(d=>`<p class="related-deck"><button class="link-button" data-deck="${d.id}">${esc(d.name)}</button><span class="related-deck-info">${esc(d.author)} · ${confirmedDeckDate(d)?`開催日：<time datetime="${confirmedDeckDate(d)}">${confirmedDeckDate(d)}</time>`:'開催日未登録'}</span> ${d.sample?'<span class="badge">サンプル</span>':''}</p>`).join(''):'<p>掲載デッキには採用例がありません。</p>'}`,'card',id);
 }
 
 async function copyPublishedDeck(button){
