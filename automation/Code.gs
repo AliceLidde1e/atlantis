@@ -61,10 +61,11 @@ function holidaySet_(month){
   return new Set(cal.getEvents(start,end).map(e=>day_(e.getStartTime())));
 }
 function candidateSlots_(month){
-  assertMonth_(month);const holidays=holidaySet_(month),out=[];
+  assertMonth_(month);const holidays=holidaySet_(month),out=[],exclusions=objects_('EXCLUSIONS');
+  const excluded=(date,category)=>exclusions.some(r=>cleanDate_(r.date)===date&&String(r.enabled).toUpperCase()!=='FALSE'&&(!r.category||String(r.category).toUpperCase()==='ALL'||String(r.category).toUpperCase()===category));
   for(let d=1;d<=31;d++){let date=month+'-'+String(d).padStart(2,'0');if(month_(at_(date))!==month)break;let wd=at_(date).getDay();
-    if((wd===0||wd===6||holidays.has(date))&&!excluded_(date,'DAY')){out.push({slot_id:date+'-day',month,date,category:'DAY'});if(!excluded_(date,'CASUAL'))out.push({slot_id:date+'-casual',month,date,category:'CASUAL'});}
-    if(wd===5&&!excluded_(date,'FNM'))out.push({slot_id:date+'-fnm',month,date,category:'FNM'});
+    if((wd===0||wd===6||holidays.has(date))&&!excluded(date,'DAY')){out.push({slot_id:date+'-day',month,date,category:'DAY'});if(!excluded(date,'CASUAL'))out.push({slot_id:date+'-casual',month,date,category:'CASUAL'});}
+    if(wd===5&&!excluded(date,'FNM'))out.push({slot_id:date+'-fnm',month,date,category:'FNM'});
   }return out;
 }
 function createMonthlySurvey(month){return locked_(()=>createMonthlySurvey_(month||targetMonth_()));}
