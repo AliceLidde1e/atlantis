@@ -68,10 +68,15 @@ function candidateSlots_(month){
   }return out;
 }
 function createMonthlySurvey(month){return locked_(()=>createMonthlySurvey_(month||targetMonth_()));}
+function requireVerifiedEmail_(form){
+  if(typeof form.setEmailCollectionType!=='function'||!FormApp.EmailCollectionType?.VERIFIED)throw Error('Verified email collection is unavailable');
+  form.setEmailCollectionType(FormApp.EmailCollectionType.VERIFIED);
+}
 function createMonthlySurvey_(month){
   assertMonth_(month);let old=objects_('FORMS').find(r=>r.month===month);if(old)return old.form_url;
   const slots=candidateSlots_(month),form=FormApp.create(month+' 旧枠モダン参加予定調査');
   form.setCollectEmail(true).setLimitOneResponsePerUser(true).setAllowResponseEdits(true).setPublishingSummary(false).setConfirmationMessage('回答ありがとうございます。後から回答を変更できます。');
+  requireVerifiedEmail_(form);
   form.addTextItem().setTitle('プレイヤー名').setRequired(true);
   ['DAY','FNM'].forEach(category=>{form.addSectionHeaderItem().setTitle(category==='DAY'?'大会・交流会':'FNM');slots.filter(s=>s.category===category).forEach(s=>form.addMultipleChoiceItem().setTitle(s.slot_id).setHelpText(s.date+' の参加予定').setChoiceValues(['○','△','×']).setRequired(true));});
   form.addParagraphTextItem().setTitle('備考');
@@ -144,7 +149,8 @@ function runScheduledJobs(){return locked_(()=>{const today=day_(new Date()),day
   closeExpiredForms_();purgeOldResponses_();
 }catch(e){log_('ERROR','runScheduledJobs',e.message);throw e;}});}
 function closeExpiredForms_(){let forms=objects_('FORMS'),changed=false;forms.forEach(f=>{const end=new Date(Number(f.month.slice(0,4)),Number(f.month.slice(5)),0);if(day_(new Date())>day_(end)&&f.status==='open'){FormApp.openById(f.form_id).setAcceptingResponses(false);f.status='closed';changed=true;}});if(changed)write_('FORMS',forms);}
-function purgeOldResponses_(){const months=Number(config_().RETENTION_MONTHS);if(!Number.isInteger(months)||months<1)return;const now=new Date(),cutoff=month_(new Date(now.getFullYear(),now.getMonth()-months,1));const kept=objects_('RESPONSES').filter(r=>r.month>=cutoff);write_('RESPONSES',kept);const used=new Set(kept.map(r=>r.member_id));write_('MEMBERS',objects_('MEMBERS').filter(m=>used.has(m.member_id)));}
+function purgeOldResponses_(){const months=Number(config_().RETENTION_MONTHS);if(!Number.isInteger(months)||months<1)return;const now=new Date(),cutoff=month_(new Date(now.getFullYear(),now.getMonth()-months,1));objects_('FORMS').filter(f=>f.month<cutoff).forEach(f=>{const form=FormApp.openById(f.form_id);if(form.getResponses().length)form.deleteAllResponses();});const kept=objects_('RESPONSES').filter(r=>r.month>=cutoff);write_('RESPONSES',kept);const used=new Set(kept.map(r=>r.member_id));write_('MEMBERS',objects_('MEMBERS').filter(m=>used.has(m.member_id)));}
 function publicData_(month){assertMonth_(month);const cfg=config_();if(cfg.TEST_MODE==='TRUE'||!productionReady_(cfg))return {schemaVersion:1,month,updatedAt:now_(),survey:{status:'unavailable',url:''},events:[]};const form=objects_('FORMS').find(f=>f.month===month);const events=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&['confirmed','scheduled','review_required','forecast','cancelled'].includes(e.status)).map(e=>({id:String(e.event_id),date:String(e.date),type:String(e.type),status:String(e.status),startTime:String(e.start_time||''),endTime:String(e.end_time||''),venue:String(e.venue||''),attendance:{confirmed:Number(e.yes_count)||0,tentative:Number(e.maybe_count)||0}}));return {schemaVersion:1,month,updatedAt:now_(),survey:{status:form?.status||'unavailable',url:form?.form_url||''},events};}
 function doGet(e){let month=String(e?.parameter?.month||targetMonth_());try{const json=JSON.stringify(publicData_(month));const cb=String(e?.parameter?.callback||'');if(cb&&!/^atlantisScheduleCallback_[A-Za-z0-9_]+$/.test(cb))throw Error('Invalid callback');return ContentService.createTextOutput(cb?cb+'('+json+');':json).setMimeType(cb?ContentService.MimeType.JAVASCRIPT:ContentService.MimeType.JSON);}catch{return ContentService.createTextOutput(JSON.stringify({schemaVersion:1,error:'Invalid request'})).setMimeType(ContentService.MimeType.JSON);}}
 function runAllTests(){const cfg=config_();if(cfg.TEST_MODE!=='TRUE')throw Error('Enable TEST_MODE before tests');const month='2027-01',slots=candidateSlots_(month),days=slots.filter(s=>s.category==='DAY'),fnm=slots.filter(s=>s.category==='FNM');if(!days.length||!fnm.length)throw Error('Candidate generation failed');if(checkLineQuota().allowed)throw Error('Test mode quota guard failed');const data=publicData_(month);if(data.events.length||data.survey.url)throw Error('Test mode public guard failed');return {passed:true,dayCandidates:days.length,fnmCandidates:fnm.length,delivery:'blocked',publicData:'blocked'};}
+
