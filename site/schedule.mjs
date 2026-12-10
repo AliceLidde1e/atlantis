@@ -31,7 +31,7 @@ function render(month,data,stale=false){
   const heading=document.createElement('h3');heading.textContent=e.date+' '+TYPES[e.type];card.append(heading);
   const state=document.createElement('p');state.className='schedule-state';state.textContent=STATES[e.status];card.append(state);
   const count=document.createElement('p');count.textContent='参加可能 '+e.attendance.confirmed+'名 ／ 調整中 '+e.attendance.tentative+'名';card.append(count);
-  if(e.startTime||e.endTime){const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
+  {const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
   if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}list.append(card);
  });
 }
@@ -47,3 +47,4 @@ export function initSchedule(){
  const move=step=>{const [y,m]=month.split('-').map(Number),d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);loadSchedule(month);};
  $('schedule-prev').addEventListener('click',()=>move(-1));$('schedule-next').addEventListener('click',()=>move(1));loadSchedule(month);
 }
+

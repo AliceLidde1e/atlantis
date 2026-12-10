@@ -6,7 +6,7 @@
 
 1. 新規 Apps Script プロジェクトに `Code.gs` と `appsscript.json` を反映します。スクリプトのタイムゾーンは `Asia/Tokyo` です。
 2. `initializeSystem` を1回実行して、権限を承認します。非公開の管理シート、専用カレンダー、1時間ごとのトリガーが作成されます。管理者メールには実行アカウントのメールが設定されます。
-3. `CONFIG` の開催時刻と `SITE_URL` を確認します。会場名はコミかる高崎店、住所は公開しません。時刻は確認中です。`RETENTION_MONTHS=1`、`TEST_MODE=TRUE` のまま検証します。
+3. `CONFIG` の `SITE_URL` を確認します。会場名はコミかる高崎店、住所は公開しません。開催時刻はイベントごとに後から `EVENTS` に入力できます。`RETENTION_MONTHS=1`、`TEST_MODE=TRUE` のまま検証します。
 4. `runAllTests` を実行します。次に `createMonthlySurvey` を実行して翌月のフォーム、`CANDIDATES`、`FORMS` を確認します。テスト中は LINE 配信も公開 API のイベント表示も無効です。
 5. LINE Developers で Messaging API のチャネルアクセストークンを取得し、スクリプトプロパティ `LINE_CHANNEL_ACCESS_TOKEN` に登録します。チャット・Git・シートにトークンを貼らないでください。`ATLANTIS_LINE` は Windows 資格情報の参照名であり、GAS が自動的に読み取るものではありません。
 6. スクリプトプロパティ `ADMIN_EMAIL`、`SPREADSHEET_ID`、`CALENDAR_ID` を確認します。`SPREADSHEET_ID` と `CALENDAR_ID` は初期化時に設定されます。
@@ -18,13 +18,13 @@
 
 - `EXCLUSIONS`: `date=YYYY-MM-DD`、`category=DAY` または `FNM` または `ALL`、`enabled=TRUE`。対象月のフォームを作る前に登録します。
 - `APPROVALS`: 15日に候補が入力されます。人数最多、調整中最多、前月と異なる曜日、早い日付の順で順位を決めます。
-- `EVENTS`: `review_required` の交流会は自動削除しません。管理者が `cancelled` に変更すると公開状態が中止になります。
+- `EVENTS`: 開始・終了時刻はイベントごとに入力します。未定なら空欄にでき、サイトでは「未定」と表示します。時刻が両方そろい、終了が開始より後の場合だけカレンダーに同期します。毎時の集計でも入力済み時刻は保持されます。`review_required` の交流会は自動削除しません。管理者が `cancelled` に変更すると公開状態が中止になります。
 - Google フォームは確認済み Google アカウントのメールを収集し、1アカウント1回答、編集可能です。回答の同期は毎時と送信時に行い、メールアドレスで重複を除きます。新規フォームには Apps Script の `setEmailCollectionType(FormApp.EmailCollectionType.VERIFIED)` を使います。この機能は動作検証済みですが、公開ドキュメントに記載がありません。利用できなくなった場合はフォームを管理シートに登録せず、運用を停止します。
 - `RETENTION_MONTHS=1` は対象月の終了から1か月間の保存を意味します。期限後は Google フォーム内の回答と管理シートの回答・会員情報を削除します。集計済みの人数とイベント記録は残します。
 
 ## 確認事項
 
-- 大会・交流会は13:00～14:00の間に開始、FNMは20:00以降に開始。厳密な開始時刻と終了時刻は未定のため、カレンダー同期・公開・LINE配信は停止します。
+- 大会・交流会は13:00～14:00の間に開始、FNMは20:00以降に開始。厳密な時刻が未定でも調査フォームと承認済み日程は公開できます。時刻未定のイベントのみカレンダー同期を見送ります。
 - LINEチャネルと無料配信枠、実際の対象人数。確認できない限り配信は止まります。
 - Webアプリから GitHub Pages への応答（JSONP 経由）と、認証済み回答フォームの実機動作。
 

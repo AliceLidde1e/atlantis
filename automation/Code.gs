@@ -28,7 +28,7 @@ function objects_(name){return rows_(name).map(r=>Object.fromEntries(TABLES[name
 function write_(name,rows){const s=sheet_(name),cols=TABLES[name].length,old=s.getLastRow();if(old>1)s.getRange(2,1,old-1,cols).clearContent();if(rows.length)s.getRange(2,1,rows.length,cols).setValues(rows.map(r=>TABLES[name].map(k=>r[k]??'')));}
 function append_(name,row){sheet_(name).appendRow(TABLES[name].map(k=>row[k]??''));}
 function config_(){return Object.assign({},DEFAULTS,Object.fromEntries(objects_('CONFIG').map(r=>[String(r.key),String(r.value)])));}
-function productionReady_(cfg){return Boolean(cfg.VENUE_NAME&&['TOURNAMENT','CASUAL','FNM'].every(type=>/^([01]\d|2[0-3]):[0-5]\d$/.test(cfg[type+'_START_TIME'])&&/^([01]\d|2[0-3]):[0-5]\d$/.test(cfg[type+'_END_TIME'])&&cfg[type+'_START_TIME']<cfg[type+'_END_TIME']));}
+function productionReady_(cfg){return Boolean(cfg.VENUE_NAME);}
 function day_(d){return Utilities.formatDate(d,TZ,'yyyy-MM-dd');}
 function month_(d){return Utilities.formatDate(d,TZ,'yyyy-MM');}
 function at_(s){return new Date(s+'T12:00:00+09:00');}
@@ -116,7 +116,7 @@ function approveTournament_(month){const approvals=objects_('APPROVALS'),a=appro
   const events=objects_('EVENTS'),confirmed=events.find(e=>e.type==='tournament'&&String(e.date).startsWith(month)&&e.status==='confirmed');if(confirmed&&confirmed.date!==date)throw Error('Confirmed tournament date is immutable');
   a.approved_date=date;if(!a.approved_at)a.approved_at=now_();write_('APPROVALS',approvals);return true;
 }
-function eventRow_(c,type,status){const cfg=config_(),prefix=type.toUpperCase(),old=objects_('EVENTS').find(e=>e.event_id===c.date+'-'+type);return {event_id:c.date+'-'+type,date:c.date,type,status,start_time:cfg[prefix+'_START_TIME']||'',end_time:cfg[prefix+'_END_TIME']||'',venue:cfg.VENUE_NAME,yes_count:Number(c.yes_count),maybe_count:Number(c.maybe_count),calendar_id:old?.calendar_id||'',updated_at:now_()};}
+function eventRow_(c,type,status){const cfg=config_(),prefix=type.toUpperCase(),old=objects_('EVENTS').find(e=>e.event_id===c.date+'-'+type);return {event_id:c.date+'-'+type,date:c.date,type,status,start_time:old?.start_time||cfg[prefix+'_START_TIME']||'',end_time:old?.end_time||cfg[prefix+'_END_TIME']||'',venue:cfg.VENUE_NAME,yes_count:Number(c.yes_count),maybe_count:Number(c.maybe_count),calendar_id:old?.calendar_id||'',updated_at:now_()};}
 function publishMonthlyEvents(month){return locked_(()=>publishMonthlyEvents_(month||targetMonth_()));}
 function publishMonthlyEvents_(month){if(!approveTournament_(month))return false;const cfg=config_(),a=objects_('APPROVALS').find(x=>x.month===month),candidates=objects_('CANDIDATES').filter(c=>c.month===month),events=objects_('EVENTS');
   const upsert=e=>{let i=events.findIndex(x=>x.event_id===e.event_id);if(i<0)events.push(e);else events[i]={...e,calendar_id:events[i].calendar_id};};

@@ -43,3 +43,27 @@ test('test mode exposes no participant or schedule data and blocks LINE',()=>{
  assert.equal(data.survey.url,'');
  assert.equal(vm.runInContext('checkLineQuota().allowed',ctx),false);
 });
+
+test('production exposes approved dates without requiring times or private member data',()=>{
+ const ctx=sandbox();
+ ctx.config_=()=>({TEST_MODE:'FALSE',VENUE_NAME:'コミかる高崎店'});
+ ctx.now_=()=> '2026-12-10T21:00:00+09:00';
+ ctx.objects_=name=>name==='FORMS'?[{month:'2027-01',status:'open',form_url:'https://docs.google.com/forms/test'}]:name==='EVENTS'?[{event_id:'2027-01-02-tournament',date:'2027-01-02',type:'tournament',status:'confirmed',start_time:'',end_time:'',venue:'コミかる高崎店',yes_count:8,maybe_count:1,email:'private@example.com'}]:[];
+ const data=vm.runInContext("publicData_('2027-01')",ctx);
+ assert.equal(data.events.length,1);
+ assert.equal(data.events[0].startTime,'');
+ assert.equal(data.survey.status,'open');
+ assert.equal(JSON.stringify(data).includes('private@example.com'),false);
+});
+
+test('event times survive hourly regeneration without global time settings',()=>{
+ const ctx=sandbox();
+ ctx.config_=()=>({TOURNAMENT_START_TIME:'',TOURNAMENT_END_TIME:'',VENUE_NAME:'コミかる高崎店'});
+ ctx.now_=()=> '2026-12-10T21:00:00+09:00';
+ ctx.objects_=name=>name==='EVENTS'?[{event_id:'2027-01-02-tournament',start_time:'13:30',end_time:'18:00',calendar_id:'event-1'}]:[];
+ const row=vm.runInContext("eventRow_({date:'2027-01-02',yes_count:8,maybe_count:0},'tournament','confirmed')",ctx);
+ assert.equal(row.start_time,'13:30');
+ assert.equal(row.end_time,'18:00');
+ assert.equal(vm.runInContext('productionReady_(config_())',ctx),true);
+});
+
