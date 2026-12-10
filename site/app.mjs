@@ -1,4 +1,5 @@
 import {createDeckImagePreview} from './deck-image.mjs?v=20261113trim';
+import {initSchedule} from './schedule.mjs';
 import {loadCatalogFile,registerPwa} from './pwa.mjs';
 import {openDeckStore} from './deck-store.mjs?v=20261113deckview';
 import {zones,destinations,setDeckQuantity,moveDeckCard,officialDeckText,previewDeckImport} from './workbench.mjs?v=20261113deckview';
@@ -794,6 +795,7 @@ async function loadEvents(){eventLoadState='loading';renderEvents();try{const r=
 async function loadResults(){resultLoadState='loading';renderResults();try{const r=await fetch('data/results.json',{cache:'no-store'});if(!r.ok)throw new Error('Results fetch error');const data=await r.json();if(!Array.isArray(data))throw new Error('Invalid results');tournamentResults=data;resultLoadState='ready';}catch{resultLoadState='error';}renderResults();}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-event-retry]'))loadEvents();if(e.target.closest('[data-results-retry]')){if(deckLoadFailed||!cards.length)await load();loadEvents();loadResults();}});
 async function boot(){
+ initSchedule();
  navigate(location.hash.slice(1)||'home');
  try{deckStore=await openDeckStore();await readLocal();for(const r of await deckStore.drafts()){try{validateDraftRecovery(r);draftShelf.set(r.key,r);}catch{message('読み取れない下書きがあります。元の退避データは保持しています。');}}renderMy();}
  catch(error){storageOk=false;message('保存領域を読み込めません。元データを保持しています。'+error.message);}

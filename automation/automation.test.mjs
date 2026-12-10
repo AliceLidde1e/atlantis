@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+function sandbox(){
+ const context=vm.createContext({Date,JSON,Set,Number,String,Object,Error,Math,Utilities:{formatDate:(date,zone,format)=>{
+  const d=new Date(date.getTime()+9*3600000);
+  const iso=d.toISOString();
+  if(format==='yyyy-MM-dd')return iso.slice(0,10);
+  if(format==='yyyy-MM')return iso.slice(0,7);
+  return iso;
+ }}});
+ vm.runInContext(fs.readFileSync(new URL('./Code.gs',import.meta.url),'utf8'),context);
+ return context;
+}
+test('January includes Friday holiday in both day and FNM slots, with exclusions',()=>{
+ const ctx=sandbox();
+ ctx.holidaySet_=()=>new Set(['2027-01-01','2027-01-11']);
+ ctx.excluded_=(date,category)=>date==='2027-01-09'&&category==='DAY';
+ const slots=vm.runInContext("candidateSlots_('2027-01')",ctx);
+ assert.equal(slots.filter(x=>x.category==='DAY').length,11);
+ assert.equal(slots.filter(x=>x.category==='FNM').length,5);
+ assert.ok(slots.some(x=>x.slot_id==='2027-01-01-day'));
+ assert.ok(slots.some(x=>x.slot_id==='2027-01-01-fnm'));
+ assert.ok(!slots.some(x=>x.slot_id==='2027-01-09-day'));
+});
+test('tournament ranking prioritizes confirmed attendance, then tentative count',()=>{
+ const ctx=sandbox();
+ ctx.previousWeekday_=()=>-1;
+ ctx.objects_=()=>[
+  {slot_id:'a',month:'2027-01',date:'2027-01-02',category:'DAY',yes_count:8,maybe_count:2},
+  {slot_id:'b',month:'2027-01',date:'2027-01-03',category:'DAY',yes_count:9,maybe_count:0},
+  {slot_id:'c',month:'2027-01',date:'2027-01-09',category:'DAY',yes_count:8,maybe_count:4}
+ ];
+ assert.equal(vm.runInContext("ranked_('2027-01').map(x=>x.slot_id).join(',')",ctx),'b,c,a');
+});
+test('test mode exposes no participant or schedule data and blocks LINE',()=>{
+ const ctx=sandbox();
+ ctx.config_=()=>({TEST_MODE:'TRUE'});
+ const data=vm.runInContext("publicData_('2027-01')",ctx);
+ assert.equal(data.events.length,0);
+ assert.equal(data.survey.url,'');
+ assert.equal(vm.runInContext('checkLineQuota().allowed',ctx),false);
+});
