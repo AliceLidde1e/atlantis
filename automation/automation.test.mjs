@@ -17,7 +17,7 @@ function sandbox(){
 test('January includes Friday holiday in both day and FNM slots, with exclusions',()=>{
  const ctx=sandbox();
  ctx.holidaySet_=()=>new Set(['2027-01-01','2027-01-11']);
- ctx.excluded_=(date,category)=>date==='2027-01-09'&&category==='DAY';
+ ctx.objects_=()=>[{date:'2027-01-09',category:'DAY',enabled:'TRUE'}];
  const slots=vm.runInContext("candidateSlots_('2027-01')",ctx);
  assert.equal(slots.filter(x=>x.category==='DAY').length,11);
  assert.equal(slots.filter(x=>x.category==='CASUAL').length,11);
@@ -80,3 +80,36 @@ test('event times survive hourly regeneration without global time settings',()=>
  assert.equal(vm.runInContext('productionReady_(config_())',ctx),true);
 });
 
+function mockGrid(title,rows,id){return {getTitle:()=>title,getId:()=>id,asGridItem:()=>({getRows:()=>rows})};}
+function mockAnswer(item,values){return {getItem:()=>item,getResponse:()=>values};}
+test('optional grid expands shared day and casual answers and treats cleared rows as unavailable',()=>{
+ const ctx=sandbox();ctx.FormApp={ItemType:{GRID:'GRID'}};
+ const day=mockGrid('大会・交流会',['1月2日（土）','1月3日（日）','1月9日（土）'],1);
+ const fnm=mockGrid('FNM',['1月8日（金）'],2);
+ const form={getItems:()=>[day,fnm]};
+ const response={getItemResponses:()=>[mockAnswer(day,['○ 参加可能',null,'△ 調整中'])]};
+ const result=ctx.normalizedAnswers_(form,response,'2027-01');
+ assert.equal(result.get('2027-01-02-day'),'○');
+ assert.equal(result.get('2027-01-02-casual'),'○');
+ assert.equal(result.get('2027-01-03-day'),'×');
+ assert.equal(result.get('2027-01-09-casual'),'△');
+ assert.equal(result.get('2027-01-08-fnm'),'×');
+ assert.equal(result.size,7);
+});
+test('legacy single-date responses remain readable without adding casual votes',()=>{
+ const ctx=sandbox();ctx.FormApp={ItemType:{GRID:'GRID'}};
+ const item={getTitle:()=> '2027-01-02-day'};
+ const result=ctx.normalizedAnswers_({getItems:()=>[]},{getItemResponses:()=>[mockAnswer(item,'○ 出たい')]},'2027-01');
+ assert.equal(result.get('2027-01-02-day'),'○');assert.equal(result.size,1);
+});
+test('newest monthly response wins across legacy and replacement forms without double counting',()=>{
+ const ctx=sandbox();ctx.FormApp={ItemType:{GRID:'GRID'},openById:id=>forms[id]};
+ const grid=mockGrid('大会・交流会',['1月2日（土）'],1);
+ const legacy={getItems:()=>[],getResponses:()=>[{getRespondentEmail:()=> 'a@example.com',getTimestamp:()=>new Date('2026-12-01'),getItemResponses:()=>[mockAnswer({getTitle:()=> '2027-01-02-day'},'○')]}]};
+ const current={getItems:()=>[grid],getResponses:()=>[{getRespondentEmail:()=> 'a@example.com',getTimestamp:()=>new Date('2026-12-02'),getItemResponses:()=>[mockAnswer(grid,['△'])]}]};
+ const forms={old:legacy,new:current};
+ const db={FORMS:[{month:'2027-01',form_id:'old',status:'superseded'},{month:'2027-01',form_id:'new',status:'open'}],MEMBERS:[{member_id:'member-1',email:'a@example.com'}],RESPONSES:[{month:'2027-01',member_id:'member-1',slot_id:'2027-01-02-day',answer:'○'}]};
+ ctx.objects_=name=>db[name];ctx.write_=(name,rows)=>{db[name]=rows;};ctx.aggregateCandidates_=()=>{};ctx.now_=()=> 'now';
+ ctx.syncResponses_();assert.equal(db.RESPONSES.length,2);assert.ok(db.RESPONSES.every(r=>r.answer==='△'));
+ current.getResponses=()=>[];ctx.syncResponses_();assert.equal(db.RESPONSES.length,1);assert.equal(db.RESPONSES[0].answer,'○');
+});

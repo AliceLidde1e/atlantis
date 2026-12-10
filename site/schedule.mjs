@@ -21,11 +21,10 @@ function jsonp(month){return new Promise((resolve,reject)=>{
  const url=new URL(scheduleApiUrl);url.searchParams.set('month',month);url.searchParams.set('callback',callback);script.src=url.toString();document.head.append(script);
  });}
 function render(month,data,stale=false){
- const status=$('schedule-status'),list=$('schedule-list'),form=$('schedule-survey');
- if(!data){status.textContent=scheduleApiUrl?'開催予想を読み込めませんでした。':'開催希望の調査は準備中です。';list.replaceChildren();form.hidden=true;return;}
+ const status=$('schedule-status'),list=$('schedule-list');
+ if(!data){status.textContent=scheduleApiUrl?'開催予想を読み込めませんでした。':'開催希望の調査は準備中です。';list.replaceChildren();return;}
  const updated=String(data.updatedAt||'').replace('T',' ').slice(0,16);
  status.textContent=(stale?'前回取得した情報です。 ':'')+(updated?'最終更新 '+updated+'（日本時間）':'');
- form.hidden=!(data.survey.status==='open'&&/^https:\/\/docs\.google\.com\/forms\//.test(data.survey.url));if(!form.hidden)form.href=data.survey.url;
  list.replaceChildren();
  if(!data.events.length){const p=document.createElement('p');p.textContent='公開中の開催候補はまだありません。';list.append(p);return;}
  data.events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)).forEach(e=>{
@@ -37,6 +36,24 @@ function render(month,data,stale=false){
   if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}list.append(card);
  });
 }
+export function surveyMonth(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).formatToParts(now);
+ const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
+ return new Date(Date.UTC(year,month,1)).toISOString().slice(0,7);
+}
+function renderSurvey(data,stale=false){
+ const link=$('schedule-survey'),status=$('schedule-survey-status'),survey=data?.survey;
+ const open=!stale&&survey?.status==='open'&&/^https:\/\/docs\.google\.com\/forms\//.test(survey.url);
+ link.href=open?survey.url:'#schedule-survey-status';
+ if(open){link.target='_blank';link.rel='noopener noreferrer';}else{link.removeAttribute('target');link.removeAttribute('rel');}
+ link.dataset.available=String(open);
+ status.textContent=open?data.month.replace('-','年')+'月分を受付中です。':stale?'回答受付状況を確認できません。時間をおいて再度お試しください。':survey?.status==='closed'?'現在は回答受付期間外です。次回の受付開始をお待ちください。':'参加希望日の調査は準備中です。';
+}
+async function loadSurvey(){
+ if(!scheduleApiUrl){renderSurvey(null);return;}
+ const month=surveyMonth();
+ try{const data=await jsonp(month);if(!validSchedule(data,month))throw Error('Invalid survey');save(month,data);renderSurvey(data);}catch{renderSurvey(null,true);}
+}
 export async function loadSchedule(month){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return;
  currentMonth=month;$('schedule-month').textContent=month.replace('-',' / ');const cached=scheduleApiUrl?read(month):null;render(month,cached,!!cached);
@@ -47,6 +64,8 @@ export function initSchedule(){
  const now=new Date(),tokyo=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).format(now).slice(0,7);
  let month=tokyo;
  const move=step=>{const [y,m]=month.split('-').map(Number),d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);loadSchedule(month);};
+ $('schedule-survey').addEventListener('click',event=>{if($('schedule-survey').dataset.available!=='true'){event.preventDefault();loadSurvey();}});
+ loadSurvey();
  $('schedule-prev').addEventListener('click',()=>move(-1));$('schedule-next').addEventListener('click',()=>move(1));loadSchedule(month);
 }
 
