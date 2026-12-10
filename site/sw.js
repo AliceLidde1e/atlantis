@@ -7,7 +7,7 @@ const shellCache = shellPrefix + self.ATLANTIS_RELEASE;
 const imageCache = namespace + ':images:v1';
 const imageLimit = 160;
 const shellFiles = [
-  'index.html', 'app.mjs', 'pwa.mjs', 'core.mjs', 'deck-store.mjs', 'workbench.mjs',
+  'index.html', 'app.mjs', 'schedule.mjs', 'schedule-config.mjs', 'pwa.mjs', 'core.mjs', 'deck-store.mjs', 'workbench.mjs',
   'autocomplete.mjs', 'publishing.mjs', 'japanese-names.mjs', 'deck-image.mjs',
   'style.css', 'museum.css', 'typography.css', 'presentation.css',
   'favicon.svg', 'atlantis-logo.svg', 'version.json', 'manifest.webmanifest',
@@ -24,9 +24,11 @@ const shellPaths = new Set(shellFiles.map(file => new URL(file, scope).pathname)
 const homePath = new URL('index.html', scope).pathname;
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(shellCache).then(cache => cache.addAll(
-    shellFiles.map(file => new Request(new URL(file, scope), {cache: 'reload'})),
-  )));
+  event.waitUntil((async () => {
+    const cache = await caches.open(shellCache);
+    await cache.addAll(shellFiles.map(file => new Request(new URL(file, scope), {cache: 'reload'})));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -40,7 +42,16 @@ self.addEventListener('activate', event => {
 
 async function cachedShell(request, path) {
   const cache = await caches.open(shellCache);
-  // The installed release owns the HTML and its assets, including versioned import URLs.
+  // Refresh the app when online while keeping the installed shell available offline.
+  try {
+    const response = await fetch(request, {cache: 'no-store'});
+    if (response.ok) {
+      await cache.put(new URL(path, scope), response.clone());
+      return response;
+    }
+  } catch {
+    // Fall back to the last installed release when offline.
+  }
   return await cache.match(new URL(path, scope)) || fetch(request);
 }
 
@@ -79,3 +90,4 @@ self.addEventListener('fetch', event => {
     event.respondWith(cachedShell(request, url.pathname));
   }
 });
+
