@@ -1,7 +1,9 @@
 import {scheduleApiUrl} from './schedule-config.mjs';
 const $=id=>document.getElementById(id);
-const TYPES={tournament:'大会',casual:'交流会',fnm:'FNM参加見込み'};
-const STATES={confirmed:'開催確定',scheduled:'開催予定',review_required:'人数不足・確認中',forecast:'参加見込み',cancelled:'中止'};
+const TYPES={tournament:'大会',casual:'交流会',fnm:'FNM'};
+const STATES={confirmed:'大会日決定',scheduled:'開催候補',review_required:'人数不足・確認中',forecast:'集まり予想',cancelled:'中止'};
+const WEEKDAYS=['日','月','火','水','木','金','土'];
+export function dateLabel(date){const day=new Date(date+'T12:00:00+09:00');return Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日（'+WEEKDAYS[day.getUTCDay()]+'）';}
 const CACHE='atlantis.schedule.v1.';
 let currentMonth='';
 export function validSchedule(data,month){
@@ -20,17 +22,17 @@ function jsonp(month){return new Promise((resolve,reject)=>{
  });}
 function render(month,data,stale=false){
  const status=$('schedule-status'),list=$('schedule-list'),form=$('schedule-survey');
- if(!data){status.textContent=scheduleApiUrl?'開催予定を読み込めませんでした。':'参加予定システムは準備中です。';list.replaceChildren();form.hidden=true;return;}
+ if(!data){status.textContent=scheduleApiUrl?'開催予想を読み込めませんでした。':'開催希望の調査は準備中です。';list.replaceChildren();form.hidden=true;return;}
  const updated=String(data.updatedAt||'').replace('T',' ').slice(0,16);
  status.textContent=(stale?'前回取得した情報です。 ':'')+(updated?'最終更新 '+updated+'（日本時間）':'');
  form.hidden=!(data.survey.status==='open'&&/^https:\/\/docs\.google\.com\/forms\//.test(data.survey.url));if(!form.hidden)form.href=data.survey.url;
  list.replaceChildren();
- if(!data.events.length){const p=document.createElement('p');p.textContent='公開された開催予定はまだありません。';list.append(p);return;}
+ if(!data.events.length){const p=document.createElement('p');p.textContent='公開中の開催候補はまだありません。';list.append(p);return;}
  data.events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)).forEach(e=>{
   const card=document.createElement('article');card.className='schedule-card';
-  const heading=document.createElement('h3');heading.textContent=e.date+' '+TYPES[e.type];card.append(heading);
+  const heading=document.createElement('h3');heading.textContent=dateLabel(e.date)+' '+TYPES[e.type];card.append(heading);
   const state=document.createElement('p');state.className='schedule-state';state.textContent=STATES[e.status];card.append(state);
-  const count=document.createElement('p');count.textContent='参加可能 '+e.attendance.confirmed+'名 ／ 調整中 '+e.attendance.tentative+'名';card.append(count);
+  const count=document.createElement('p');count.textContent='参加希望 '+e.attendance.confirmed+'人 ／ 条件次第 '+e.attendance.tentative+'人';card.append(count);
   {const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
   if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}list.append(card);
  });

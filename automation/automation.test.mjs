@@ -20,10 +20,23 @@ test('January includes Friday holiday in both day and FNM slots, with exclusions
  ctx.excluded_=(date,category)=>date==='2027-01-09'&&category==='DAY';
  const slots=vm.runInContext("candidateSlots_('2027-01')",ctx);
  assert.equal(slots.filter(x=>x.category==='DAY').length,11);
+ assert.equal(slots.filter(x=>x.category==='CASUAL').length,11);
  assert.equal(slots.filter(x=>x.category==='FNM').length,5);
  assert.ok(slots.some(x=>x.slot_id==='2027-01-01-day'));
  assert.ok(slots.some(x=>x.slot_id==='2027-01-01-fnm'));
  assert.ok(!slots.some(x=>x.slot_id==='2027-01-09-day'));
+});
+
+test('survey questions show weekdays and keep old response IDs readable',()=>{
+ const ctx=sandbox();
+ const holidays=new Set(['2027-01-01','2027-01-11']);
+ ctx.holidaySet_=()=>holidays;
+ assert.equal(vm.runInContext("dateLabel_('2027-01-11',holidaySet_())",ctx),'1月11日（月・祝）');
+ const question=vm.runInContext("surveyQuestion_({date:'2027-01-02',category:'DAY'},holidaySet_())",ctx);
+ assert.equal(question,'1月2日（土）に大会が開かれたら出たいですか？');
+ assert.equal(ctx.slotFromQuestion_(question,'2027-01'),'2027-01-02-day');
+ assert.equal(ctx.slotFromQuestion_('2027-01-02-day','2027-01'),'2027-01-02-day');
+ assert.equal(ctx.slotFromQuestion_('1月2日（土）に交流会が開かれたら参加したいですか？','2027-01'),'2027-01-02-casual');
 });
 test('tournament ranking prioritizes confirmed attendance, then tentative count',()=>{
  const ctx=sandbox();

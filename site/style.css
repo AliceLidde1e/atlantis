@@ -21,4 +21,6 @@ nav .nav-link{display:inline-flex;align-items:center;padding:12px 20px;color:#20
 .schedule-section{margin:24px 0 36px;border:1px solid var(--line);padding:20px;background:var(--surface)}
 .schedule-month-controls{display:flex;align-items:center;gap:10px}.schedule-month-controls strong{min-width:7em;text-align:center}.schedule-month-controls button{min-width:42px}
 .schedule-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.schedule-card{border:1px solid var(--line);padding:15px;background:var(--surface)}.schedule-card h3{margin:0 0 8px}.schedule-card p{margin:5px 0}.schedule-state{color:var(--link)}
+.schedule-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.schedule-actions .file-button,.schedule-actions button{display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;text-decoration:none}.line-friend-qr{display:block;width:min(256px,100%);height:auto;margin:16px auto;background:#fff;padding:8px}.small-dialog .file-button{display:inline-block;padding:9px 14px;border:2px outset #819181;background:#1f3934;color:var(--text);text-decoration:none}
 @media(max-width:700px){.schedule-section{padding:14px}.schedule-section .section-heading{align-items:start;flex-direction:column}}
+

@@ -942,6 +942,7 @@ function renderFeatured(){
  $('#featured-decks').innerHTML=decks.filter(d=>!d.sample&&d.result).slice().sort((a,b)=>a.order-b.order).slice(0,3).map(d=>deckTile(d)).join('');
 }
 $('#settings-open').onclick=()=>{$('#settings-dialog').showModal();$(`input[name="printing-choice"][value="${printingMode}"]`).checked=true;};
+$('#line-friend-open').onclick=()=>$('#line-friend-dialog').showModal();
 
 $('#menu-open').onclick=()=>$('#menu-dialog').showModal();
 $$('input[name="printing-choice"]').forEach(input=>input.onchange=()=>{$('#printing-mode').value=input.value;$('#printing-mode').dispatchEvent(new Event('change'));$('#settings-dialog').close();});
@@ -963,3 +964,4 @@ new ResizeObserver(schedulePageTools).observe($('#main'));
 schedulePageTools();
 registerPwa();
 boot();
+
