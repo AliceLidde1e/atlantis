@@ -19,7 +19,8 @@
 - `EXCLUSIONS`: `date=YYYY-MM-DD`、`category=DAY` または `FNM` または `ALL`、`enabled=TRUE`。対象月のフォームを作る前に登録します。
 - `APPROVALS`: 15日に候補が入力されます。人数最多、調整中最多、前月と異なる曜日、早い日付の順で順位を決めます。
 - `EVENTS`: `review_required` の交流会は自動削除しません。管理者が `cancelled` に変更すると公開状態が中止になります。
-- Google フォームは1アカウント1回答、編集可能です。回答の同期は毎時と送信時に行い、メールアドレスで重複を除きます。
+- Google フォームは確認済み Google アカウントのメールを収集し、1アカウント1回答、編集可能です。回答の同期は毎時と送信時に行い、メールアドレスで重複を除きます。新規フォームには Apps Script の `setEmailCollectionType(FormApp.EmailCollectionType.VERIFIED)` を使います。この機能は動作検証済みですが、公開ドキュメントに記載がありません。利用できなくなった場合はフォームを管理シートに登録せず、運用を停止します。
+- `RETENTION_MONTHS=1` は対象月の終了から1か月間の保存を意味します。期限後は Google フォーム内の回答と管理シートの回答・会員情報を削除します。集計済みの人数とイベント記録は残します。
 
 ## 確認事項
 
@@ -28,3 +29,4 @@
 - Webアプリから GitHub Pages への応答（JSONP 経由）と、認証済み回答フォームの実機動作。
 
 ソース内に資格情報はありません。Windows 資格情報名 `ATLANTIS_GOOGLE`、`ATLANTIS_LINE`、`git:https://github.com` はローカルでの参照名です。
+
