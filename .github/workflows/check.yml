@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/build-editor.mjs --check
       - run: node scripts/validate-publishing.mjs
       - run: node publishing.test.mjs
+      - run: node --test schedule.test.mjs automation/automation.test.mjs
       - run: node autocomplete.test.mjs
       - run: node search.test.mjs
       - run: node deck-list.test.mjs
