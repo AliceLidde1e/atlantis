@@ -6,7 +6,7 @@
 
 1. 新規 Apps Script プロジェクトに `Code.gs` と `appsscript.json` を反映します。スクリプトのタイムゾーンは `Asia/Tokyo` です。
 2. `initializeSystem` を1回実行して、権限を承認します。非公開の管理シート、専用カレンダー、1時間ごとのトリガーが作成されます。管理者メールには実行アカウントのメールが設定されます。
-3. `CONFIG` の開催時刻、会場住所、`SITE_URL` を確認します。会場名はコミかる高崎店、時刻と住所は未設定です。`RETENTION_MONTHS=1`、`TEST_MODE=TRUE` のまま検証します。
+3. `CONFIG` の開催時刻と `SITE_URL` を確認します。会場名はコミかる高崎店、住所は公開しません。時刻は確認中です。`RETENTION_MONTHS=1`、`TEST_MODE=TRUE` のまま検証します。
 4. `runAllTests` を実行します。次に `createMonthlySurvey` を実行して翌月のフォーム、`CANDIDATES`、`FORMS` を確認します。テスト中は LINE 配信も公開 API のイベント表示も無効です。
 5. LINE Developers で Messaging API のチャネルアクセストークンを取得し、スクリプトプロパティ `LINE_CHANNEL_ACCESS_TOKEN` に登録します。チャット・Git・シートにトークンを貼らないでください。`ATLANTIS_LINE` は Windows 資格情報の参照名であり、GAS が自動的に読み取るものではありません。
 6. スクリプトプロパティ `ADMIN_EMAIL`、`SPREADSHEET_ID`、`CALENDAR_ID` を確認します。`SPREADSHEET_ID` と `CALENDAR_ID` は初期化時に設定されます。
@@ -23,7 +23,7 @@
 
 ## 確認事項
 
-- 大会・交流会・FNMそれぞれの開始と終了時刻、および会場住所。
+- 大会・交流会は13:00～14:00の間に開始、FNMは20:00以降に開始。厳密な開始時刻と終了時刻は未定のため、カレンダー同期・公開・LINE配信は停止します。
 - LINEチャネルと無料配信枠、実際の対象人数。確認できない限り配信は止まります。
 - Webアプリから GitHub Pages への応答（JSONP 経由）と、認証済み回答フォームの実機動作。
 
