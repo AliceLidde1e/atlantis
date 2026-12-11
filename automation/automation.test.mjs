@@ -113,3 +113,17 @@ test('newest monthly response wins across legacy and replacement forms without d
  ctx.syncResponses_();assert.equal(db.RESPONSES.length,2);assert.ok(db.RESPONSES.every(r=>r.answer==='△'));
  current.getResponses=()=>[];ctx.syncResponses_();assert.equal(db.RESPONSES.length,1);assert.equal(db.RESPONSES[0].answer,'○');
 });
+
+test('unsupported closed-form message does not interrupt migration or final sync',()=>{
+ const ctx=sandbox(),forms=[{month:'2027-01',form_id:'old',form_url:'old-url',status:'open'}];let syncs=0,closed=false;
+ ctx.locked_=fn=>fn();ctx.targetMonth_=()=> '2027-01';ctx.objects_=()=>forms;ctx.write_=()=>{};ctx.syncResponses_=()=>syncs++;ctx.log_=()=>{};
+ ctx.FormApp={ItemType:{GRID:'GRID'},openById:()=>({getItems:()=>[],setAcceptingResponses(value){closed=!value;},setCustomClosedFormMessage(){throw Error('Unsupported update');}})};
+ ctx.createMonthlySurvey_=()=> 'new-url';
+ const result=ctx.upgradeCurrentSurvey();assert.equal(result.url,'new-url');assert.equal(result.updated,true);assert.equal(forms[0].status,'superseded');assert.equal(closed,true);assert.equal(syncs,2);
+});
+test('rerunning a completed migration performs sync without making another form',()=>{
+ const ctx=sandbox();let syncs=0;
+ ctx.locked_=fn=>fn();ctx.targetMonth_=()=> '2027-01';ctx.objects_=()=>[{month:'2027-01',status:'open',form_id:'new',form_url:'new-url'}];ctx.syncResponses_=()=>syncs++;
+ ctx.FormApp={ItemType:{GRID:'GRID'},openById:()=>({getItems:()=>[{getTitle:()=> '大会・交流会'}]})};
+ const result=ctx.upgradeCurrentSurvey();assert.equal(result.updated,false);assert.equal(result.url,'new-url');assert.equal(syncs,1);
+});

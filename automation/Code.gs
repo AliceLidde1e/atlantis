@@ -102,13 +102,14 @@ function upgradeCurrentSurvey(){return locked_(()=>{
   const month=targetMonth_(),forms=objects_('FORMS'),old=forms.find(f=>f.month===month&&f.status==='open');
   if(!old)throw Error('Open survey unavailable');
   const oldForm=FormApp.openById(old.form_id);
-  if(oldForm.getItems(FormApp.ItemType.GRID).some(i=>i.getTitle()==='大会・交流会'))return {updated:false,url:old.form_url};
+  if(oldForm.getItems(FormApp.ItemType.GRID).some(i=>i.getTitle()==='大会・交流会')){syncResponses_();return {updated:false,url:old.form_url};}
   syncResponses_();
   // Create first, then switch metadata. Do not delete questions or submitted answers.
   old.status='superseded';write_('FORMS',forms);
   let url;
   try{url=createMonthlySurvey_(month);}catch(error){old.status='open';write_('FORMS',forms);throw error;}
-  oldForm.setAcceptingResponses(false).setCustomClosedFormMessage('回答フォームを更新しました。ATLANTISの「参加希望日の回答・変更」から新しいフォームをご利用ください。既存回答は保持しています。');
+  oldForm.setAcceptingResponses(false);
+  try{oldForm.setCustomClosedFormMessage('回答フォームを更新しました。ATLANTISの「参加希望日の回答・変更」から新しいフォームをご利用ください。既存回答は保持しています。');}catch(error){log_('WARN','upgradeCurrentSurvey','Closed form message could not be updated');}
   syncResponses_();
   return {updated:true,url,previousFormId:old.form_id};
 });}
