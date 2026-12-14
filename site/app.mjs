@@ -765,7 +765,7 @@ function renderEvents(){
  list.innerHTML=eventRoute(location.hash.slice(1))?.kind==='announcements'?listed.map(eventAnnouncementTile).join('')||empty:'';
  more.hidden=listed.length<=6;
 }
-function openEvent(id){const event=events.find(e=>e.id===id);if(!event)return;showDetail(`${event.sample?'<span class="badge">架空のサンプル・実際の受付なし</span>':''}<h1>${esc(event.title)}</h1>${eventFields(event)}<h2>会場・住所</h2><p>${esc(event.address)}</p><h2>大会について</h2><p>${esc(event.description)}</p><h2>ルール・注意事項</h2><p class="event-rules">${esc(event.rules)}</p><h2>参加申込の案内</h2><p>参加申込は外部の案内先で行う想定です。ATLANTIS内での申込・キャンセル・定員管理はMVP対象外です。</p><div class="actions">${entryLink(event)}</div><p class="hint">${esc(event.entryNote)}</p>`,'event',id);}
+function openEvent(id){const event=events.find(e=>e.id===id);if(!event)return;showDetail(`${event.sample?'<span class="badge">架空のサンプル・実際の受付なし</span>':''}<h1>${esc(event.title)}</h1>${eventFields(event)}<h2>会場・住所</h2><p>${esc(event.address)}</p><h2>大会について</h2><p>${esc(event.description)}</p><h2>ルール・注意事項</h2><p class="event-rules">${esc(event.rules)}</p><h2>参加申込の案内</h2><p>${event.entryUrl?'参加申込は外部の案内先で受け付けます。':'参加方法は決まり次第、このページでお知らせします。'}</p><div class="actions">${entryLink(event)}</div><p class="hint">${esc(event.entryNote)}</p>`,'event',id);}
 function renderResults(){
  const status=$('#tournament-status'),target=$('#tournament-results'),page=$('#event-result-content'),listStatus=$('#event-directory-count'),list=$('#event-directory-list'),more=$('#event-results-more');
  more.hidden=true;
