@@ -25,5 +25,5 @@ nav .nav-link{display:inline-flex;align-items:center;padding:12px 20px;color:#20
 @media(max-width:700px){.schedule-section{padding:14px}.schedule-section .section-heading{align-items:start;flex-direction:column}}
 
 
-.schedule-registration{margin:-16px 0 36px}.schedule-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.schedule-actions .file-button,.schedule-actions button{box-sizing:border-box;width:100%;min-height:48px;margin:0;text-align:center;font:inherit;line-height:1.5;border:2px outset #819181;background:#1f3934;color:var(--text)}
+.schedule-registration{margin:-16px 0 36px}.schedule-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.schedule-actions .file-button,.schedule-actions button{box-sizing:border-box;width:100%;min-height:48px;margin:0;text-align:center;font:inherit;line-height:1.5;border:2px outset #819181;background:#1f3934;color:var(--text)}
 @media(max-width:480px){.schedule-actions{grid-template-columns:1fr}}
