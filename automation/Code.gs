@@ -74,13 +74,15 @@ function requireVerifiedEmail_(form){
   form.setEmailCollectionType(FormApp.EmailCollectionType.VERIFIED);
 }
 function dateLabel_(date,holidays){const d=at_(date),weekday=['日','月','火','水','木','金','土'][d.getDay()];return Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日（'+weekday+(holidays.has(date)?'・祝':'')+'）';}
-function surveyTitle_(month){return Number(month.slice(0,4))+'年'+Number(month.slice(5,7))+'月｜旧枠モダン「大会があれば出たい日」調査';}
+const SURVEY_CHOICES=['○ やる気がある','△ 行けたら行く','× 行けない'];
+const SURVEY_DESCRIPTION='旧枠モダンで遊びたい日を教えてください。回答はATLANTISの遭遇予報に反映され、大会や交流会の日程を決める参考にもなります。\n\n予定が変わったら、対象月の末日まで回答を変更できます。回答による参加義務や予約はありません。';
+function surveyTitle_(month){return Number(month.slice(0,4))+'年'+Number(month.slice(5,7))+'月｜旧枠モダン民 遭遇予報';}
 function surveyQuestion_(slot,holidays){const kind={DAY:'大会',CASUAL:'交流会',FNM:'FNM'}[slot.category];return dateLabel_(slot.date,holidays)+'に'+kind+'が開かれたら'+(slot.category==='DAY'?'出たい':'参加したい')+'ですか？';}
 function slotFromQuestion_(title,month){if(/^\d{4}-\d{2}-\d{2}-(day|casual|fnm)$/.test(title))return title;const match=String(title).match(/^(\d{1,2})月(\d{1,2})日（[日月火水木金土](?:・祝)?）に(大会|交流会|FNM)が開かれたら/);if(!match||Number(match[1])!==Number(month.slice(5,7)))return '';const date=month+'-'+match[2].padStart(2,'0'),type={大会:'day',交流会:'casual',FNM:'fnm'}[match[3]];return date+'-'+type;}
 function createMonthlySurvey_(month){
   assertMonth_(month);let old=objects_('FORMS').find(r=>r.month===month&&r.status!=='superseded');if(old)return old.form_url;
   const slots=candidateSlots_(month),holidays=holidaySet_(month),form=FormApp.create(surveyTitle_(month));
-  form.setDescription('大会の開催日を決めるための調査です。回答は参加申込や開催決定を意味しません。大会・交流会は13:00〜14:00ごろ開始、FNMは20:00以降を予定しています。終了時刻は未定です。');
+  form.setDescription(SURVEY_DESCRIPTION);
   form.setCollectEmail(true).setLimitOneResponsePerUser(true).setAllowResponseEdits(true).setPublishingSummary(false).setConfirmationMessage('回答ありがとうございます。後から回答を変更できます。');
   requireVerifiedEmail_(form);
   form.addTextItem().setTitle('プレイヤー名').setRequired(true);
@@ -94,7 +96,7 @@ function createMonthlySurvey_(month){
 function addSurveyGrids_(form,slots,holidays){
   [{title:'大会・交流会',category:'DAY'},{title:'FNM',category:'FNM'}].forEach(group=>{
     const rows=slots.filter(s=>s.category===group.category).map(s=>dateLabel_(s.date,holidays));
-    if(rows.length)form.addGridItem().setTitle(group.title).setRows(rows).setColumns(['○ 参加可能','△ 調整中','× 参加不可']).setRequired(false).setHelpText('各日付の○△×を選択してください。未回答の日は参加不可として集計します。');
+    if(rows.length)form.addGridItem().setTitle(group.title).setRows(rows).setColumns(SURVEY_CHOICES).setRequired(false).setHelpText('各日付の○△×を選択してください。未回答の日は参加不可として集計します。');
   });
 }
 // Keep the original form and responses intact. A new form replaces its public link.
@@ -109,7 +111,7 @@ function upgradeCurrentSurvey(){return locked_(()=>{
   let url;
   try{url=createMonthlySurvey_(month);}catch(error){old.status='open';write_('FORMS',forms);throw error;}
   oldForm.setAcceptingResponses(false);
-  try{oldForm.setCustomClosedFormMessage('回答フォームを更新しました。ATLANTISの「参加希望日の回答・変更」から新しいフォームをご利用ください。既存回答は保持しています。');}catch(error){log_('WARN','upgradeCurrentSurvey','Closed form message could not be updated');}
+  try{oldForm.setCustomClosedFormMessage('回答フォームを更新しました。ATLANTISの「当月の回答・変更」「翌月の回答・変更」から新しいフォームをご利用ください。既存回答は保持しています。');}catch(error){log_('WARN','upgradeCurrentSurvey','Closed form message could not be updated');}
   syncResponses_();
   return {updated:true,url,previousFormId:old.form_id};
 });}
@@ -170,22 +172,23 @@ function syncResponses_(){
 function aggregateCandidates(){return locked_(()=>aggregateCandidates_());}
 function aggregateCandidates_(){const cfg=config_(),responses=objects_('RESPONSES'),candidates=objects_('CANDIDATES');candidates.forEach(c=>{let a=responses.filter(r=>r.month===c.month&&r.slot_id===c.slot_id);c.yes_count=a.filter(r=>r.answer==='○').length;c.maybe_count=a.filter(r=>r.answer==='△').length;c.no_count=a.filter(r=>r.answer==='×').length;c.eligible=c.category==='DAY'&&c.yes_count>=Number(cfg.TOURNAMENT_MIN);});write_('CANDIDATES',candidates);return candidates.length;}
 function previousWeekday_(month){const events=objects_('EVENTS').filter(e=>e.type==='tournament'&&e.date<month+'-01'&&e.status==='confirmed').sort((a,b)=>String(b.date).localeCompare(String(a.date)));return events.length?at_(events[0].date).getDay():-1;}
-function ranked_(month){const prev=previousWeekday_(month);return objects_('CANDIDATES').filter(c=>c.month===month&&c.category==='DAY').sort((a,b)=>Number(b.yes_count)-Number(a.yes_count)||Number(b.maybe_count)-Number(a.maybe_count)||Number(at_(a.date).getDay()===prev)-Number(at_(b.date).getDay()===prev)||String(a.date).localeCompare(String(b.date)));}
+function ranked_(month,rows=objects_('CANDIDATES')){const prev=previousWeekday_(month);return rows.filter(c=>c.month===month&&c.category==='DAY').sort((a,b)=>Number(b.yes_count)-Number(a.yes_count)||Number(b.maybe_count)-Number(a.maybe_count)||Number(at_(a.date).getDay()===prev)-Number(at_(b.date).getDay()===prev)||String(a.date).localeCompare(String(b.date)));}
 function selectTournamentDate(month){return locked_(()=>{syncResponses_();return selectTournamentDate_(month||targetMonth_());});}
 function selectTournamentDate_(month){assertMonth_(month);let approvals=objects_('APPROVALS'),existing=approvals.find(a=>a.month===month);if(existing&&['approved','cancelled','casual_confirmed'].includes(existing.status))return existing;
-  const ranked=ranked_(month),winner=ranked.find(c=>Number(c.yes_count)>=Number(config_().TOURNAMENT_MIN));let row=existing||{month,proposed_date:'',approved_date:'',status:'pending',approved_at:'',notes:''};row.proposed_date=winner?winner.date:'';if(!existing)approvals.push(row);write_('APPROVALS',approvals);let candidates=objects_('CANDIDATES');candidates.forEach(c=>{if(c.month===month&&c.category==='DAY')c.rank=ranked.findIndex(x=>x.slot_id===c.slot_id)+1;});write_('CANDIDATES',candidates);
-  const admin=props_().getProperty('ADMIN_EMAIL');if(admin&&!existing)MailApp.sendEmail(admin,'ATLANTIS '+month+' 大会日程の承認依頼',winner?'候補日: '+winner.date+'。スプレッドシートの APPROVALS で承認してください。':'8名以上の候補がありません。APPROVALS で判断してください。');return row;
+  const ranked=ranked_(month,encounterSnapshot_(month)||undefined),winner=ranked.find(c=>Number(c.yes_count)>=Number(config_().TOURNAMENT_MIN));let row=existing||{month,proposed_date:'',approved_date:'',status:'pending',approved_at:'',notes:''};row.proposed_date=winner?winner.date:'';if(!existing)approvals.push(row);write_('APPROVALS',approvals);let candidates=objects_('CANDIDATES');candidates.forEach(c=>{if(c.month===month&&c.category==='DAY')c.rank=ranked.findIndex(x=>x.slot_id===c.slot_id)+1;});write_('CANDIDATES',candidates);
+  return row;
 }
 function approveTournament(month){return locked_(()=>approveTournament_(month||targetMonth_()));}
 function approveTournament_(month){const approvals=objects_('APPROVALS'),a=approvals.find(r=>r.month===month);if(!a)throw Error('No proposal');if(String(a.status)!=='approved')return false;
   const date=cleanDate_(a.approved_date||a.proposed_date),candidate=objects_('CANDIDATES').find(c=>c.month===month&&c.category==='DAY'&&cleanDate_(c.date)===date);if(!candidate)throw Error('Approved date must be an eligible, non-excluded candidate');
-  if(Number(candidate.yes_count)<Number(config_().TOURNAMENT_MIN)&&!String(a.notes).includes('人数未満を承認'))throw Error('Below minimum: write 人数未満を承認 in notes');
+  if(!a.approved_at&&Number((encounterSnapshot_(month)?.find(c=>c.date===date)||candidate).yes_count)<Number(config_().TOURNAMENT_MIN)&&!String(a.notes).includes('人数未満を承認'))throw Error('Below minimum: write 人数未満を承認 in notes');
   const events=objects_('EVENTS'),confirmed=events.find(e=>e.type==='tournament'&&String(e.date).startsWith(month)&&e.status==='confirmed');if(confirmed&&confirmed.date!==date)throw Error('Confirmed tournament date is immutable');
   a.approved_date=date;if(!a.approved_at)a.approved_at=now_();write_('APPROVALS',approvals);return true;
 }
 function eventRow_(c,type,status){const cfg=config_(),prefix=type.toUpperCase(),old=objects_('EVENTS').find(e=>e.event_id===c.date+'-'+type);return {event_id:c.date+'-'+type,date:c.date,type,status,start_time:old?.start_time||cfg[prefix+'_START_TIME']||'',end_time:old?.end_time||cfg[prefix+'_END_TIME']||'',venue:cfg.VENUE_NAME,yes_count:Number(c.yes_count),maybe_count:Number(c.maybe_count),calendar_id:old?.calendar_id||'',updated_at:now_(),capacity:old?.capacity||''};}
 function publishMonthlyEvents(month){return locked_(()=>publishMonthlyEvents_(month||targetMonth_()));}
-function publishMonthlyEvents_(month){const manual=objects_('APPROVALS').find(a=>a.month===month&&a.status==='casual_confirmed');if(!manual&&!approveTournament_(month))return false;const cfg=config_(),a=objects_('APPROVALS').find(x=>x.month===month),candidates=objects_('CANDIDATES').filter(c=>c.month===month),events=objects_('EVENTS');
+function publishMonthlyEvents_(month){const manual=objects_('APPROVALS').find(a=>a.month===month&&a.status==='casual_confirmed');if(!manual&&!objects_('APPROVALS').some(a=>a.month===month&&a.status==='approved'))return false;
+  if(!manual&&!approveTournament_(month))return false;const cfg=config_(),a=objects_('APPROVALS').find(x=>x.month===month),candidates=objects_('CANDIDATES').filter(c=>c.month===month),events=objects_('EVENTS');
   const upsert=e=>{let i=events.findIndex(x=>x.event_id===e.event_id);if(i<0)events.push(e);else events[i]={...e,calendar_id:events[i].calendar_id};};
   if(!manual){const chosen=candidates.find(c=>c.date===a.approved_date&&c.category==='DAY');upsert(eventRow_(chosen,'tournament','confirmed'));}
   // Explicitly confirmed meetups retain the administrator's decision and capacity.
@@ -207,34 +210,120 @@ function sendLine_(month,purpose,text){const cfg=config_();if(cfg.TEST_MODE==='T
   let status='failed',error='';try{const token=props_().getProperty('LINE_CHANNEL_ACCESS_TOKEN');const r=UrlFetchApp.fetch('https://api.line.me/v2/bot/message/broadcast',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+token,'X-Line-Retry-Key':key},payload:JSON.stringify({messages:[{type:'text',text}],limit:{upToRemainingQuota:true,forbidPartialDelivery:true}}),muteHttpExceptions:true});status=r.getResponseCode()===200?'sent':'failed';if(status==='failed')error='HTTP '+r.getResponseCode();}catch{error='transport error';}
   const rows=objects_('DELIVERY_LOG'),entry=rows.find(x=>x.delivery_id===id);entry.status=status;entry.error=error;write_('DELIVERY_LOG',rows);if(status==='failed'){const admin=props_().getProperty('ADMIN_EMAIL');if(admin)MailApp.sendEmail(admin,'ATLANTIS LINE配信失敗',purpose+' の配信が失敗しました。DELIVERY_LOGを確認してください。');}return status;
 }
-function sendSurveyAnnouncement(month){month=month||targetMonth_();const f=objects_('FORMS').find(x=>x.month===month&&x.status!=='superseded');if(!f)throw Error('Survey unavailable');const deadline=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-2,Number(config_().SURVEY_CLOSE_DAY));return sendLine_(month,'survey',month+'の旧枠モダン大会を開く日を決めるため、「その日に大会があれば出たいか」を教えてください。\n\nこれは参加申込ではありません。回答は後から変更できます。\n回答期限：'+Utilities.formatDate(deadline,TZ,'yyyy年M月d日')+'\n'+f.form_url);}
+function sendSurveyAnnouncement(month){
+  month=month||targetMonth_();
+  const form=objects_('FORMS').find(f=>f.month===month&&f.status==='open');
+  if(!form)return 'survey unavailable';
+  return sendLine_(month,'survey',surveyTitle_(month)+'\n\n'+SURVEY_DESCRIPTION+'\n'+form.form_url);
+}
 function eventAnnouncementText_(month){
   const events=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&e.status==='confirmed');
   if(!events.length)return '';
   const lines=events.map(e=>dateLabel_(e.date,new Set())+' '+(e.start_time||'開始時刻未定')+'〜 旧枠モダン'+(e.type==='casual'?'交流会':'大会')+'\n会場：'+e.venue+(Number(e.capacity)>0?'\n定員：'+Number(e.capacity)+'人':''));
-  return month+'の開催案内\n\n'+lines.join('\n\n')+'\n\n参加希望日の回答は参加申込ではありません。参加方法などの詳細はATLANTISでご確認ください。\n'+config_().SITE_URL;
+  return month+'の開催案内\n\n'+lines.join('\n\n')+'\n\n回答による参加義務や予約はありません。参加方法などの詳細はATLANTISでご確認ください。\n'+config_().SITE_URL;
 }
 function sendEventAnnouncement(month){month=month||targetMonth_();const text=eventAnnouncementText_(month);return text?sendLine_(month,'events',text):'not approved';}
 function previewEventAnnouncement(){const text=eventAnnouncementText_(targetMonth_());console.log(text);return text;}
 function syncConfirmedSurvey_(month){
+  const f=objects_('FORMS').find(row=>row.month===month&&row.status==='open');
+  if(!f)return;
+  const form=FormApp.openById(f.form_id);
+  const title=surveyTitle_(month);
+  if(form.getTitle()!==title)form.setTitle(title);
+  form.getItems(FormApp.ItemType.GRID).forEach(item=>{
+    if(!['大会・交流会','FNM'].includes(item.getTitle()))return;
+    const grid=item.asGridItem();
+    if(JSON.stringify(grid.getColumns())!==JSON.stringify(SURVEY_CHOICES))grid.setColumns(SURVEY_CHOICES);
+  });
   const events=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&e.status==='confirmed');
-  if(!events.length)return;
-  const f=objects_('FORMS').find(f=>f.month===month&&f.status==='open');if(!f)return;
-  const info=events.map(e=>dateLabel_(e.date,new Set())+' '+(e.start_time||'開始時刻未定')+'〜／'+(e.type==='casual'?'交流会':'大会')+(Number(e.capacity)>0?'／定員'+Number(e.capacity)+'人':'')).join('\n');
-  const text='【開催決定】\n'+info+'\n会場：'+config_().VENUE_NAME+'\n\n参加可能な日付の回答・変更にご利用ください。このフォームは参加申込ではありません。回答人数が定員に達しても、ここでの回答で参加枠が確保されるものではありません。FNMは20:00以降を予定。終了時刻は未定です。';
-  const form=FormApp.openById(f.form_id);if(form.getDescription()!==text)form.setDescription(text);
+  const info=events.map(e=>dateLabel_(e.date,new Set())+' '+(e.start_time?e.start_time+'〜':'開始時刻未定')+'／'+(e.type==='casual'?'交流会':'大会')+(Number(e.capacity)>0?'／定員'+Number(e.capacity)+'人':'')).join('\n');
+  const description=info?'【開催決定】\n'+info+'\n会場：'+config_().VENUE_NAME+'\n\n'+SURVEY_DESCRIPTION:SURVEY_DESCRIPTION;
+  if(form.getDescription()!==description)form.setDescription(description);
 }
-function runScheduledJobs(){return locked_(()=>{const today=day_(new Date()),day=Number(today.slice(8)),month=targetMonth_(),cfg=config_();try{
-  if(day>=Number(cfg.SURVEY_OPEN_DAY)){createMonthlySurvey_(month);if(day<15)sendSurveyAnnouncement(month);}
-  syncResponses_();
-  if(day>=Number(cfg.AGGREGATION_DAY))selectTournamentDate_(month);
-  if(day>=Number(cfg.ANNOUNCEMENT_DAY)&&publishMonthlyEvents_(month))sendEventAnnouncement(month);
-  objects_('APPROVALS').filter(a=>['approved','casual_confirmed'].includes(a.status)&&a.month!==month).forEach(a=>publishMonthlyEvents_(a.month));
-  closeExpiredForms_();purgeOldResponses_();
-}catch(e){log_('ERROR','runScheduledJobs',e.message);throw e;}});}
-function closeExpiredForms_(){let forms=objects_('FORMS'),changed=false;forms.forEach(f=>{const close=new Date(Number(f.month.slice(0,4)),Number(f.month.slice(5))-2,Number(config_().SURVEY_CLOSE_DAY));if(day_(new Date())>day_(close)&&f.status==='open'&&!objects_('EVENTS').some(e=>e.status==='confirmed'&&String(e.date).startsWith(f.month)&&e.date>=day_(new Date()))){FormApp.openById(f.form_id).setAcceptingResponses(false);f.status='closed';changed=true;}});if(changed)write_('FORMS',forms);}
+function encounterSnapshot_(month){
+  const value=props_().getProperty('ENCOUNTER_SNAPSHOT_'+month);
+  return value?JSON.parse(value):null;
+}
+function notifyEncounterAdmin_(key,subject,message){
+  if(config_().TEST_MODE==='TRUE')return;
+  const properties=props_(),admin=properties.getProperty('ADMIN_EMAIL');
+  if(!admin||properties.getProperty(key))return;
+  MailApp.sendEmail(admin,'［ATLANTIS］'+subject,message+'\n\n管理シート '+db_().getUrl());
+  properties.setProperty(key,now_());
+}
+function encounterSummary_(month,candidates){
+  const ranked=ranked_(month,candidates);
+  const format=c=>dateLabel_(c.date,new Set())+'　○ '+c.yes_count+'人　△ '+c.maybe_count+'人';
+  const threshold=Number(config_().TOURNAMENT_MIN);
+  const winner=ranked.find(c=>Number(c.yes_count)>=threshold);
+  const casualDates=new Set(candidates.filter(c=>c.category==='CASUAL'&&Number(c.yes_count)>=Number(config_().CASUAL_MIN)).map(c=>c.date));
+  const casual=ranked.filter(c=>c.date!==winner?.date&&casualDates.has(c.date));
+  return '回答上位の日程\n'+(ranked.slice(0,5).map(format).join('\n')||'候補なし')+
+    '\n\n大会の推奨日　'+(winner?format(winner):'基準人数に達した日はありません')+
+    '\n交流会の候補　'+(casual.map(c=>dateLabel_(c.date,new Set())).join('、')||'基準人数に達した日はありません');
+}
+function notifyEncounterChanges_(today,candidates){
+  const events=objects_('EVENTS');
+  const minimum=Number(config_().CASUAL_MIN);
+  candidates.filter(c=>c.category==='CASUAL'&&c.date>=today).forEach(c=>{
+    const sameDay=events.filter(e=>e.date===c.date);
+    const meetup=sameDay.find(e=>e.type==='casual');
+    if(sameDay.some(e=>e.type==='tournament'&&e.status==='confirmed')||meetup?.status==='cancelled')return;
+    if(meetup?.status==='confirmed'){
+      if(Number(c.yes_count)<minimum)notifyEncounterAdmin_('LOW_'+meetup.event_id,'交流会の回答人数を確認',c.date+' の交流会は開催決定済みです。○の回答が '+c.yes_count+'人になりました。');
+    }else if(Number(c.yes_count)>=minimum){
+      notifyEncounterAdmin_('ENCOUNTER_THRESHOLD_'+c.date,'交流会候補が基準人数に到達',c.date+' の○の回答が '+c.yes_count+'人になりました。');
+    }
+  });
+}
+function runScheduledJobs(){return locked_(()=>{
+  const clock=new Date(),today=day_(clock),day=Number(today.slice(8)),hour=Number(Utilities.formatDate(clock,TZ,'HH')),month=targetMonth_(),cfg=config_();
+  try{
+    createMonthlySurvey_(today.slice(0,7));
+    const url=createMonthlySurvey_(month);
+    const surveys=objects_('FORMS').filter(f=>f.status==='open');
+    surveys.forEach(f=>syncConfirmedSurvey_(f.month));
+    syncResponses_();
+    const candidates=objects_('CANDIDATES'),current=candidates.filter(c=>c.month===month);
+    if(day<=Number(cfg.SURVEY_CLOSE_DAY)||!encounterSnapshot_(month)){
+      props_().setProperty('ENCOUNTER_SNAPSHOT_'+month,JSON.stringify(current));
+    }
+    const approval=objects_('APPROVALS').find(a=>a.month===month);
+    const decided=['approved','cancelled','casual_confirmed'].includes(approval?.status);
+    if(day===1)notifyEncounterAdmin_('ENCOUNTER_OPEN_'+month,month+'の回答フォームを公開',url);
+    if(day===Number(cfg.SURVEY_CLOSE_DAY)&&hour>=20)notifyEncounterAdmin_('ENCOUNTER_PREVIEW_'+month,month+'の開催候補速報',encounterSummary_(month,current));
+    if(day>=Number(cfg.AGGREGATION_DAY)&&!decided){
+      selectTournamentDate_(month);
+      if(hour>=9&&day===Number(cfg.AGGREGATION_DAY))notifyEncounterAdmin_('ENCOUNTER_DECIDE_'+month,month+'の開催日程を確認',encounterSummary_(month,encounterSnapshot_(month)||current));
+      if(hour>=9&&day===Number(cfg.ANNOUNCEMENT_DAY))notifyEncounterAdmin_('ENCOUNTER_REMIND_'+month,month+'の開催日程が未決定です',encounterSummary_(month,encounterSnapshot_(month)||current));
+    }
+    notifyEncounterChanges_(today,candidates);
+    if(day<15)sendSurveyAnnouncement(month);
+    if(day>=Number(cfg.ANNOUNCEMENT_DAY)&&publishMonthlyEvents_(month))sendEventAnnouncement(month);
+    objects_('APPROVALS').filter(a=>['approved','casual_confirmed'].includes(a.status)&&a.month!==month&&a.month>=today.slice(0,7)).forEach(a=>publishMonthlyEvents_(a.month));
+    closeExpiredForms_();
+    purgeOldResponses_();
+  }catch(e){log_('ERROR','runScheduledJobs',e.message);throw e;}
+});}
+function closeExpiredForms_(){
+  const forms=objects_('FORMS'),month=month_(new Date());
+  const expired=forms.filter(f=>f.status==='open'&&f.month<month);
+  expired.forEach(f=>{FormApp.openById(f.form_id).setAcceptingResponses(false);f.status='closed';});
+  if(expired.length)write_('FORMS',forms);
+}
 function purgeOldResponses_(){const months=Number(config_().RETENTION_MONTHS);if(!Number.isInteger(months)||months<1)return;const now=new Date(),cutoff=month_(new Date(now.getFullYear(),now.getMonth()-months,1));objects_('FORMS').filter(f=>f.month<cutoff).forEach(f=>{const form=FormApp.openById(f.form_id);if(form.getResponses().length)form.deleteAllResponses();});const kept=objects_('RESPONSES').filter(r=>r.month>=cutoff);write_('RESPONSES',kept);const used=new Set(kept.map(r=>r.member_id));write_('MEMBERS',objects_('MEMBERS').filter(m=>used.has(m.member_id)));}
-function publicData_(month){assertMonth_(month);const cfg=config_();if(cfg.TEST_MODE==='TRUE'||!productionReady_(cfg))return {schemaVersion:1,month,updatedAt:now_(),survey:{status:'unavailable',url:''},events:[]};const form=objects_('FORMS').find(f=>f.month===month&&f.status!=='superseded');const events=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&['confirmed','scheduled','review_required','forecast','cancelled'].includes(e.status)).map(e=>({id:String(e.event_id),date:String(e.date),type:String(e.type),status:String(e.status),startTime:String(e.start_time||''),endTime:String(e.end_time||''),venue:String(e.venue||''),capacity:Number(e.capacity)>0?Number(e.capacity):null,attendance:{confirmed:Number(e.yes_count)||0,tentative:Number(e.maybe_count)||0}}));return {schemaVersion:1,month,updatedAt:now_(),survey:{status:form?.status||'unavailable',url:form?.form_url||''},events};}
+function publicData_(month){assertMonth_(month);const cfg=config_();if(cfg.TEST_MODE==='TRUE'||!productionReady_(cfg))return {schemaVersion:1,month,updatedAt:now_(),survey:{status:'unavailable',url:''},events:[]};const form=objects_('FORMS').find(f=>f.month===month&&f.status!=='superseded');const stored=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&['confirmed','scheduled','review_required','forecast','cancelled'].includes(e.status));
+const candidates=objects_('CANDIDATES').filter(c=>c.month===month);
+const byId=new Map(candidates.map(c=>[c.slot_id,c]));
+const blockedDates=new Set(stored.filter(e=>e.type!=='fnm'&&e.status!=='forecast').map(e=>e.date));
+const forecasts=candidates.filter(c=>['CASUAL','FNM'].includes(c.category)&&!stored.some(e=>e.event_id===c.slot_id)&&(c.category==='FNM'||!blockedDates.has(c.date))).map(c=>({
+  event_id:c.slot_id,date:c.date,type:c.category==='FNM'?'fnm':'casual',status:'forecast',venue:cfg.VENUE_NAME,
+  start_time:c.category==='FNM'?cfg.FNM_START_TIME:cfg.CASUAL_START_TIME
+}));
+const events=stored.concat(forecasts).map(e=>{
+  const candidate=byId.get(e.type==='tournament'?e.date+'-day':e.event_id);
+  return {...e,yes_count:candidate?.yes_count??e.yes_count,maybe_count:candidate?.maybe_count??e.maybe_count};
+}).map(e=>({id:String(e.event_id),date:String(e.date),type:String(e.type),status:String(e.status),startTime:String(e.start_time||''),endTime:String(e.end_time||''),venue:String(e.venue||''),capacity:Number(e.capacity)>0?Number(e.capacity):null,attendance:{confirmed:Number(e.yes_count)||0,tentative:Number(e.maybe_count)||0}}));return {schemaVersion:1,month,updatedAt:now_(),survey:{status:form?.status||'unavailable',url:form?.form_url||''},events};}
 function doGet(e){let month=String(e?.parameter?.month||targetMonth_());try{const json=JSON.stringify(publicData_(month));const cb=String(e?.parameter?.callback||'');if(cb&&!/^atlantisScheduleCallback_[A-Za-z0-9_]+$/.test(cb))throw Error('Invalid callback');return ContentService.createTextOutput(cb?cb+'('+json+');':json).setMimeType(cb?ContentService.MimeType.JAVASCRIPT:ContentService.MimeType.JSON);}catch{return ContentService.createTextOutput(JSON.stringify({schemaVersion:1,error:'Invalid request'})).setMimeType(ContentService.MimeType.JSON);}}
 function runAllTests(){const cfg=config_();if(cfg.TEST_MODE!=='TRUE')throw Error('Enable TEST_MODE before tests');const month='2027-01',slots=candidateSlots_(month),days=slots.filter(s=>s.category==='DAY'),fnm=slots.filter(s=>s.category==='FNM');if(!days.length||!fnm.length)throw Error('Candidate generation failed');if(checkLineQuota().allowed)throw Error('Test mode quota guard failed');const data=publicData_(month);if(data.events.length||data.survey.url)throw Error('Test mode public guard failed');return {passed:true,dayCandidates:days.length,fnmCandidates:fnm.length,delivery:'blocked',publicData:'blocked'};}
 
