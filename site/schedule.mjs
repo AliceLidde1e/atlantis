@@ -20,6 +20,20 @@ function jsonp(month){return new Promise((resolve,reject)=>{
  script.onerror=()=>finish(new Error('schedule unavailable'));
  const url=new URL(scheduleApiUrl);url.searchParams.set('month',month);url.searchParams.set('callback',callback);script.src=url.toString();document.head.append(script);
  });}
+export function groupScheduleWeeks(events){
+ const weeks=new Map();
+ for(const event of [...events].sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type))){
+  const date=new Date(event.date+'T00:00:00Z');
+  const weekday=date.getUTCDay();
+  const offset=(weekday+2)%7;
+  date.setUTCDate(date.getUTCDate()-offset);
+  const friday=date.toISOString().slice(0,10);
+  if(!weeks.has(friday))weeks.set(friday,[[],[],[],[]]);
+  weeks.get(friday)[Math.min(offset,3)].push(event);
+ }
+ return [...weeks.values()];
+}
+
 function render(month,data,stale=false,loading=false){
  const status=$('schedule-status'),list=$('schedule-list');
  if(!data){status.textContent=loading?'遭遇予報を読み込んでいます。':scheduleApiUrl?'遭遇予報を読み込めませんでした。':'遭遇予報は準備中です。';list.replaceChildren();return;}
@@ -27,7 +41,23 @@ function render(month,data,stale=false,loading=false){
  status.textContent=(stale?'前回取得した情報です。 ':'')+(updated?'最終更新 '+updated+'（日本時間）':'');
  list.replaceChildren();
  if(!data.events.length){const p=document.createElement('p');p.textContent='この月の遭遇情報はまだありません。';list.append(p);return;}
- data.events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)).forEach(e=>{
+ const header=document.createElement('div');
+ header.className='schedule-week schedule-week-header';
+ for(const label of ['金','土','日','祝日・その他']){
+  const heading=document.createElement('span');heading.textContent=label;header.append(heading);
+ }
+ list.append(header);
+ for(const week of groupScheduleWeeks(data.events)){
+  const row=document.createElement('div');row.className='schedule-week';
+  for(const events of week){
+   const column=document.createElement('div');column.className='schedule-day';
+   for(const event of events)column.append(renderScheduleCard(event));
+   row.append(column);
+  }
+  list.append(row);
+ }
+}
+function renderScheduleCard(e){
   const card=document.createElement('article');card.className='schedule-card';
   const heading=document.createElement('h3');heading.textContent=dateLabel(e.date)+' '+TYPES[e.type];card.append(heading);
   const state=document.createElement('p');state.className='schedule-state';const count=e.attendance.confirmed;
@@ -37,8 +67,8 @@ function render(month,data,stale=false,loading=false){
   if(e.capacity){const capacity=document.createElement('p');capacity.textContent='定員 '+e.capacity+'人';card.append(capacity);}
   const attendance=document.createElement('p');attendance.textContent='やる気がある人 '+count+'人 ／ 行けたら行く '+e.attendance.tentative+'人';card.append(attendance);
   {const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
-  if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}list.append(card);
- });
+  if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}
+ return card;
 }
 export function surveyMonth(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).formatToParts(now);

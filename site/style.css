@@ -20,7 +20,10 @@
 nav .nav-link{display:inline-flex;align-items:center;padding:12px 20px;color:#202831;text-decoration:none;border-bottom:3px solid transparent}nav .nav-link:hover{background:#edf2f6}nav .nav-link:focus-visible{outline:3px solid #3c7fbb}@media(max-width:700px){nav .nav-link{padding:11px 10px;font-size:13px;white-space:nowrap;flex-shrink:0}}
 .schedule-section{margin:24px 0 36px;border:1px solid var(--line);padding:20px;background:var(--surface)}
 .schedule-month-controls{display:flex;align-items:center;gap:10px}.schedule-month-controls strong{min-width:7em;text-align:center}.schedule-month-controls button{min-width:42px}
-.schedule-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.schedule-card{border:1px solid var(--line);padding:15px;background:var(--surface)}.schedule-card h3{margin:0 0 8px}.schedule-card p{margin:5px 0}.schedule-state{color:var(--link)}
+.schedule-list{display:grid;gap:12px;overflow-x:auto;padding-bottom:4px}
+.schedule-week{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:12px;min-width:616px}
+.schedule-week-header{font-weight:700}.schedule-week-header span{padding:0 8px}
+.schedule-day{display:flex;flex-direction:column;gap:12px}.schedule-day .schedule-card:only-child{flex:1}.schedule-card{border:1px solid var(--line);padding:15px;background:var(--surface)}.schedule-card h3{margin:0 0 8px}.schedule-card p{margin:5px 0}.schedule-state{color:var(--link)}
 .schedule-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.schedule-actions .file-button,.schedule-actions button{display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;text-decoration:none}.line-friend-qr{display:block;width:min(256px,100%);height:auto;margin:16px auto;background:#fff;padding:8px}.small-dialog .file-button{display:inline-block;padding:9px 14px;border:2px outset #819181;background:#1f3934;color:var(--text);text-decoration:none}
 @media(max-width:700px){.schedule-section{padding:14px}.schedule-section .section-heading{align-items:start;flex-direction:column}}
 
