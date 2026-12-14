@@ -41,3 +41,10 @@ test('month navigation and failed schedule loads keep registration links unchang
   fail=true;await loadSchedule('2028-07');assert.equal(link.href,target);
  }finally{delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });
+
+test('confirmed meetup allows only positive integer capacity separately from attendance',()=>{
+ const event={date:'2027-01-23',type:'casual',status:'confirmed',capacity:8,attendance:{confirmed:2,tentative:0}};
+ const data={schemaVersion:1,month:'2027-01',survey:{status:'open'},events:[event]};
+ assert.equal(dateLabel(event.date),'1月23日（土）');assert.equal(validSchedule(data,'2027-01'),true);
+ for(const capacity of [0,-1,8.5,'8'])assert.equal(validSchedule({...data,events:[{...event,capacity}]},'2027-01'),false);
+});

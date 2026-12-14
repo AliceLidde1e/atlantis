@@ -8,7 +8,7 @@ const CACHE='atlantis.schedule.v1.';
 let currentMonth='';
 export function validSchedule(data,month){
  if(!data||data.schemaVersion!==1||data.month!==month||!Array.isArray(data.events)||!data.survey)return false;
- return data.events.every(e=>Object.keys(e).every(k=>['id','date','type','status','startTime','endTime','venue','attendance'].includes(k))&&Object.keys(e.attendance||{}).every(k=>['confirmed','tentative'].includes(k))&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&e.date.startsWith(month)&&TYPES[e.type]&&STATES[e.status]&&Number.isInteger(e.attendance?.confirmed)&&e.attendance.confirmed>=0&&Number.isInteger(e.attendance?.tentative)&&e.attendance.tentative>=0);
+ return data.events.every(e=>Object.keys(e).every(k=>['id','date','type','status','startTime','endTime','venue','capacity','attendance'].includes(k))&&(e.capacity==null||(Number.isInteger(e.capacity)&&e.capacity>0))&&Object.keys(e.attendance||{}).every(k=>['confirmed','tentative'].includes(k))&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&e.date.startsWith(month)&&TYPES[e.type]&&STATES[e.status]&&Number.isInteger(e.attendance?.confirmed)&&e.attendance.confirmed>=0&&Number.isInteger(e.attendance?.tentative)&&e.attendance.tentative>=0);
 }
 function read(month){try{const d=JSON.parse(localStorage.getItem(CACHE+month));return validSchedule(d,month)?d:null;}catch{return null;}}
 function save(month,data){try{localStorage.setItem(CACHE+month,JSON.stringify(data));}catch{}}
@@ -30,7 +30,8 @@ function render(month,data,stale=false){
  data.events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)).forEach(e=>{
   const card=document.createElement('article');card.className='schedule-card';
   const heading=document.createElement('h3');heading.textContent=dateLabel(e.date)+' '+TYPES[e.type];card.append(heading);
-  const state=document.createElement('p');state.className='schedule-state';state.textContent=STATES[e.status];card.append(state);
+  const state=document.createElement('p');state.className='schedule-state';state.textContent=e.status==='confirmed'&&e.type==='casual'?'交流会開催決定':STATES[e.status];card.append(state);
+  if(e.capacity){const capacity=document.createElement('p');capacity.textContent='定員 '+e.capacity+'人';card.append(capacity);}
   const count=document.createElement('p');count.textContent='参加希望 '+e.attendance.confirmed+'人 ／ 条件次第 '+e.attendance.tentative+'人';card.append(count);
   {const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
   if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}list.append(card);

@@ -118,3 +118,8 @@ const {thumbnailStyle}=await import('./site/publishing.mjs');
 assert.equal(thumbnailStyle([25,75]),' style="--thumbnail-position:25% 75%"');
 for(const position of [undefined,[0],[0,101],['0',50],[NaN,50],[0,'50%;color:red']])assert.equal(thumbnailStyle(position),'');
 console.log('Catalogue links: participant counts only in details; safe optional thumbnail focal points OK');
+
+assert.deepEqual(validatePublishingData({events:[{...event,end:null,capacity:8}]}),[]);
+assert.ok(validatePublishingData({events:[{...event,end:undefined}]}).length);
+assert.ok(validatePublishingData({events:[{...event,capacity:0}]}).length);
+console.log('Event guides: explicit undecided end time and positive capacity OK');

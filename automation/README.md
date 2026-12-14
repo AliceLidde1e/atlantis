@@ -33,3 +33,11 @@
 
 ソース内に資格情報はありません。Windows 資格情報名 `ATLANTIS_GOOGLE`、`ATLANTIS_LINE`、`git:https://github.com` はローカルでの参照名です。
 
+
+## 管理者が交流会を確定した場合
+
+- `APPROVALS.status=casual_confirmed` とし、`approved_date` に確定日、`approved_at` に決定時刻を記録します。この月は大会候補の自動承認に置き換えません。
+- `EVENTS` に `type=casual`、`status=confirmed`、開始時刻を登録し、末尾の `capacity` 列に定員を入力します。定員は参加希望人数とは別項目です。確定した交流会は、回答人数が4人未満でも自動的に候補へ戻しません。
+- フォームの説明に確定内容を表示します。参加可否の変更用に開催当日まで受付を継続しますが、参加申込・定員枠の確保には使いません。
+- `previewEventAnnouncement` で配信せず文面を確認できます。既存の16日以降の定期処理と月2回・重複配信防止の制約は維持します。
+- 終了時刻が未定なら空欄のまま保持し、カレンダーへの同期は時刻確定後に実施します。公開案内JSONは `end:null` を終了時刻未定として扱います。
