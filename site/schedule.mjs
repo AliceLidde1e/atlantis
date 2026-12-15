@@ -49,8 +49,15 @@ function render(month,data,stale=false,loading=false){
  list.append(header);
  for(const week of groupScheduleWeeks(data.events)){
   const row=document.createElement('div');row.className='schedule-week';
-  for(const events of week){
+  for(const [index,events] of week.entries()){
    const column=document.createElement('div');column.className='schedule-day';
+   if(index===3){
+    column.classList.add('schedule-day-other');
+    if(events.length){
+     const label=document.createElement('div');label.className='schedule-other-label';
+     label.textContent='祝日・その他';column.append(label);
+    }
+   }
    for(const event of events)column.append(renderScheduleCard(event));
    row.append(column);
   }
@@ -59,15 +66,31 @@ function render(month,data,stale=false,loading=false){
 }
 function renderScheduleCard(e){
   const card=document.createElement('article');card.className='schedule-card';
-  const heading=document.createElement('h3');heading.textContent=dateLabel(e.date)+' '+TYPES[e.type];card.append(heading);
+  const heading=document.createElement('h3');
+  const date=document.createElement('time');date.dateTime=e.date;
+  const label=dateLabel(e.date);
+  const weekdayStart=label.indexOf('（');
+  date.textContent=label.slice(0,weekdayStart);
+  const weekday=document.createElement('span');weekday.className='schedule-card-weekday';weekday.textContent=label.slice(weekdayStart);
+  date.append(weekday);
+  const type=document.createElement('span');type.className='schedule-card-type';type.textContent=TYPES[e.type];
+  heading.append(date,' ',type);card.append(heading);
   const state=document.createElement('p');state.className='schedule-state';const count=e.attendance.confirmed;
   state.textContent=e.status==='forecast'
    ? (count===0?'気配なし':count===1?'目撃情報あり':count<4?'遭遇の可能性あり':count<8?'遭遇注意報':'遭遇警報')
    : STATES[e.status];card.append(state);
   if(e.capacity){const capacity=document.createElement('p');capacity.textContent='定員 '+e.capacity+'人';card.append(capacity);}
-  const attendance=document.createElement('p');attendance.textContent='やる気がある人 '+count+'人 ／ 行けたら行く '+e.attendance.tentative+'人';card.append(attendance);
-  {const time=document.createElement('p');time.textContent='時間 '+(e.startTime||'未定')+'〜'+(e.endTime||'未定');card.append(time);}
-  if(e.venue){const venue=document.createElement('p');venue.textContent='会場 '+e.venue;card.append(venue);}
+  const attendance=document.createElement('p');attendance.className='schedule-attendance';
+  for(const [label,total] of [['やる気',count],['行けたら',e.attendance.tentative]]){
+   const entry=document.createElement('span');
+   const number=document.createElement('strong');number.textContent=total+'人';
+   entry.append(label+' ',number);attendance.append(entry);
+  }
+  card.append(attendance);
+  const time=document.createElement('p');time.className='schedule-card-detail';
+  time.textContent=e.startTime||e.endTime?(e.startTime||'')+'〜'+(e.endTime||''):'時間未定';
+  card.append(time);
+  if(e.venue){const venue=document.createElement('p');venue.className='schedule-card-detail';venue.textContent=e.venue;card.append(venue);}
  return card;
 }
 export function surveyMonth(now=new Date()){
