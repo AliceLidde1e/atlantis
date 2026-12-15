@@ -51,4 +51,6 @@ node --check site/workbench.mjs
 
 ## 掲載データの更新
 
+公開ページの大会結果・掲載デッキはコミかる高崎店開催分に限定しています。読込時に `publicTournamentRecords` で絞り込み、検索・トップ掲載・大会詳細・旧キャッシュにも適用します。他会場の5デッキを含む元データ48件は `site/data/decks.json` に保持しています。
+
 [単一HTMLのJSONエディター](tools/atlantis-editor.html)を保存して手元で開きます。[掲載・検証・停止・復元の手順](docs/PUBLISHING.md)と[正式リリース準備表](docs/RELEASE-CHECKLIST.md)を参照してください。対象の変更をmainへ反映すると、検証成功後にPagesへ自動配信します。

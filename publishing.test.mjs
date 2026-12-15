@@ -1,9 +1,32 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {confirmedDeckDate,validatePublishingData,renderTournamentResults,renderPublishedDeckResults,collectEventResults,renderEventResult,renderEventSummary,eventChampions,eventRoute,publishedDeckRank,eventResultHref} from './site/publishing.mjs';
+import {publicTournamentRecords,confirmedDeckDate,validatePublishingData,renderTournamentResults,renderPublishedDeckResults,collectEventResults,renderEventResult,renderEventSummary,eventChampions,eventRoute,publishedDeckRank,eventResultHref} from './site/publishing.mjs';
 const load=x=>JSON.parse(readFileSync(new URL('./site/data/'+x+'.json',import.meta.url),'utf8'));
 const live={cards:load('cards').cards,events:load('events'),results:load('results'),decks:load('decks')};
 assert.deepEqual(validatePublishingData(live),[]);
+// The public reader filters both fresh downloads and older cached catalogues.
+const originalDecks=JSON.stringify(live.decks),publicDecks=publicTournamentRecords(live.decks);
+assert.equal(publicDecks.length,43);
+assert.equal(live.decks.length-publicDecks.length,5);
+assert.equal(JSON.stringify(live.decks),originalDecks);
+const withdrawnIds=['pb-167','pb-165','pb-164','pb-130','pb-086'];
+for(const id of withdrawnIds)assert(!publicDecks.some(d=>d.id===id));
+const publicGroups=collectEventResults(publicDecks,publicTournamentRecords(live.results));
+assert.equal(publicGroups.reduce((sum,g)=>sum+g.rows.length,0),43);
+assert(publicGroups.every(g=>g.venue==='コミかる高崎店'));
+const publicHtml=renderPublishedDeckResults(publicDecks);
+for(const group of collectEventResults(live.decks).filter(g=>g.venue!=='コミかる高崎店')){
+ assert(!publicGroups.some(g=>g.id===group.id));
+ assert(!publicHtml.includes(eventResultHref(group.id)));
+}
+assert.deepEqual(publicTournamentRecords([
+ {id:'allowed',venue:' コミかる高崎店 '},
+ {id:'other',venue:'コミかる太田店'},
+ {id:'unknown'},null,{id:'sample',venue:'コミかる高崎店',sample:true}
+]).map(r=>r.id),['allowed']);
+assert.equal(publicTournamentRecords([{venue:'コミかる高崎店',standings:[]}]).length,1);
+assert.equal(publicTournamentRecords([{venue:'他会場',standings:[]}]).length,0);
+console.log('Public results: 43 retained decks, 5 withdrawn decks, excluded event routes and source preservation OK');
 const deck={...structuredClone(live.decks[0]),id:'fixture-deck',name:'<script>bad</script>',author:'Player',event:'Fixture tournament',venue:'Fixture venue'};
 const event={id:'fixture-event',title:deck.event,venue:deck.venue,format:'Old Frame Modern',start:'2026-10-25T10:00:00+09:00',end:'2026-10-25T16:00:00+09:00',sample:false,entryUrl:'https://example.com/register'};
 const result={id:'fixture-result',eventId:event.id,title:deck.event,date:'2026-10-25',venue:deck.venue,source:'Fixture only',players:8,topCut:1,standings:[{rank:1,player:deck.author,wins:5,losses:1,draws:0,deckId:deck.id},{rank:2,player:'Second',wins:4,losses:1,draws:1,deckId:''}]};
