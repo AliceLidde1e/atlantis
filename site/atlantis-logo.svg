@@ -14,15 +14,15 @@
       <g id="central-six-glyphs" fill-rule="evenodd">
         <g id="pair-T-I">
     <g id="glyph-T" transform="translate(28 28)">
-      <path id="glyph-T-segment-1" d="M104 0V44.100251258A36 36 0 0 1 134 28H156L168 22V0Z"/>
+      <path id="glyph-T-segment-1" d="M112 0V35.504386302A36 36 0 0 1 134 28H156L168 22V0Z"/>
       <path id="glyph-T-segment-2" d="M70 0H98V152L70 124Z"/>
-      <path id="glyph-T-segment-3" d="M12 0L0 6V28H34A36 36 0 0 1 64 44.100251258V0Z"/>
+      <path id="glyph-T-segment-3" d="M12 0L0 6V28H34A36 36 0 0 1 56 35.504386302V0Z"/>
       <path id="glyph-T-foot" d="M70 142L98 170V200H70Z"/>
     </g>
     <g id="glyph-I" transform="translate(922 228) rotate(180)">
-      <path id="glyph-I-segment-1" d="M104 0V44.100251258A36 36 0 0 1 134 28H156L168 22V0Z"/>
+      <path id="glyph-I-segment-1" d="M112 0V35.504386302A36 36 0 0 1 134 28H156L168 22V0Z"/>
       <path id="glyph-I-segment-2" d="M70 0H98V152L70 124Z"/>
-      <path id="glyph-I-segment-3" d="M12 0L0 6V28H34A36 36 0 0 1 64 44.100251258V0Z"/>
+      <path id="glyph-I-segment-3" d="M12 0L0 6V28H34A36 36 0 0 1 56 35.504386302V0Z"/>
       <path id="glyph-I-foot" d="M70 142L98 170V200H70Z"/>
     </g>
   </g>
