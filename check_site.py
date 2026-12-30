@@ -54,7 +54,9 @@ def main():
         assert name in home
     for label in ("Featured Decks", "Information", "Getting Started", "Decks", "Cards", "Events", "My Decks"):
         assert label in home
-    assert home.count('name="robots" content="noindex,nofollow"') == 1
+    assert 'name="robots"' not in home
+    assert '<title>ATLANTIS</title>' in home
+    assert 'クローズドテスト' not in home
     about_intro = "ATLANTISは、非公式フォーマット・旧枠モダンのファンサイトです。"
     assert f"<p>{about_intro}</p>" in home
     assert f'<dt>About</dt><dd>{about_intro}<a href="#about">' in home

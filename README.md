@@ -1,4 +1,4 @@
-# ATLANTIS クローズドテスト版
+# ATLANTIS
 
 現行の要件・実装状況・引継ぎは [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) を参照してください。
 次回の変更候補・未実装・反映済みの整理は [docs/NEXT-UPDATE.md](docs/NEXT-UPDATE.md) を参照してください（2026-10-31更新）。
@@ -9,13 +9,13 @@
 
 フォントは共通の `site/typography.css` で管理します。英語見出し・ボタン・タブは **Iceberg**、日本語見出し・解説・記事本文は **Shippori Mincho（しっぽり明朝）**、検索・デッキエディタ等の実用UIは **Zen Kaku Gothic New** です。数値・補助データは必要に応じて等幅書体を使用します。3書体はSIL Open Font License 1.1のもと、WOFF2と許諾文を `site/fonts/` に同梱し、外部フォントサービスへの通信なしで表示します。
 
-## テスト版の範囲
+## 現在の掲載内容
 
 - カード集合は旧枠モダンのカード集合1,015種類を収録しています。
-- 掲載デッキ48件は、提供された `deckIndex_review.xlsx` の戦績欄が入力されているリストです。戦績空欄の59件と既存のサンプル8件は掲載していません。カード明細40件と同梱テキスト8件をカード集合・枚数・英語書出しと照合済みです。大会の正式案内は未掲載です。データに残る大会サンプル2件は画面に表示しません。
+- 掲載デッキ48件は、提供された `deckIndex_review.xlsx` の戦績欄が入力されているリストです。戦績空欄の59件と既存のサンプル8件は掲載していません。カード明細40件と同梱テキスト8件をカード集合・枚数・英語書出しと照合済みです。2027年1月の大会案内を掲載しています。データに残る大会サンプル2件は画面に表示しません。
 - マイデッキと下書きはIndexedDBです。旧MO画面・旧My Storageの復元・localStorageとの互換同期は廃止しました。現在のIndexedDBの保存先は維持します。端末やブラウザ間で自動同期されません。サイトのドメインが変わっても保存内容は自動移行されません。
 - 対応ブラウザではATLANTISをWebアプリとしてインストールできます。オンラインで通常のカード一覧を読み込んだ後は、キャッシュが利用できる間、オフラインでカード検索とMy Decksの編集・保存ができます。オフラインはテキスト表示です。オンラインで表示したカード画像は端末内で再利用します。
-- PagesのURLは公開アクセス可能です。`noindex`は検索エンジンへの依頼であり、閲覧制限ではありません。機密情報を掲載しないでください。
+- PagesのURLは公開アクセス可能です。検索エンジン向けの`noindex,nofollow`指定はありません。機密情報を掲載しないでください。
 
 ## 確認
 
@@ -32,12 +32,12 @@ node --check site/workbench.mjs
 ## GitHub Pagesへの配信
 
 - リポジトリ：<https://github.com/AliceLidde1e/atlantis>
-- テスト用Webアプリ：<https://alicelidde1e.github.io/atlantis/>
+- Webアプリ：<https://alicelidde1e.github.io/atlantis/>
 - **Settings → Pages → Build and deployment → Source** は **GitHub Actions** に設定済みです。
 
-`main` に修正を反映すると **Check ATLANTIS site** が自動で検査します。手動で配信する場合はGitHubの **Actions → Deploy ATLANTIS closed test → Run workflow** を選びます。現在は対象ファイルのmainへの変更で、検証成功後に自動配信します。手動起動も利用できます。配信完了後、Actionsの`deploy`結果に表示されるURLでトップ・カード検索・デッキエディターを確認してください。
+`main` に修正を反映すると **Check ATLANTIS site** が自動で検査します。手動で配信する場合はGitHubの **Actions → Deploy ATLANTIS site → Run workflow** を選びます。現在は対象ファイルのmainへの変更で、検証成功後に自動配信します。手動起動も利用できます。配信完了後、Actionsの`deploy`結果に表示されるURLでトップ・カード検索・デッキエディターを確認してください。
 
-テスターにはWebアプリのURLを共有します。URLを知る人以外を技術的に遮断する構成ではありません。アクセス制限が必要になった場合は認証付きの配信先へ移します。
+WebアプリのURLは誰でも開けます。アクセス制限が必要になった場合は認証付きの配信先へ移します。
 
 ## 保存データとバックアップ
 
