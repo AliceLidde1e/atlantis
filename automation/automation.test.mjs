@@ -57,14 +57,13 @@ test('test mode exposes no participant or schedule data and blocks LINE',()=>{
  assert.equal(vm.runInContext('checkLineQuota().allowed',ctx),false);
 });
 
-test('production exposes approved dates without requiring times or private member data',()=>{
+test('production exposes the form link while withholding approved events',()=>{
  const ctx=sandbox();
  ctx.config_=()=>({TEST_MODE:'FALSE',VENUE_NAME:'コミかる高崎店'});
  ctx.now_=()=> '2026-12-10T21:00:00+09:00';
  ctx.objects_=name=>name==='FORMS'?[{month:'2027-01',status:'open',form_url:'https://docs.google.com/forms/test'}]:name==='EVENTS'?[{event_id:'2027-01-02-tournament',date:'2027-01-02',type:'tournament',status:'confirmed',start_time:'',end_time:'',venue:'コミかる高崎店',yes_count:8,maybe_count:1,email:'private@example.com'}]:[];
  const data=vm.runInContext("publicData_('2027-01')",ctx);
- assert.equal(data.events.length,1);
- assert.equal(data.events[0].startTime,'');
+ assert.equal(data.events.length,0);
  assert.equal(data.survey.status,'open');
  assert.equal(JSON.stringify(data).includes('private@example.com'),false);
 });
@@ -136,10 +135,9 @@ test('manual meetup approval survives ranking and repeated publication below aut
  assert.equal(db.EVENTS.length,1);const event=db.EVENTS[0];
  assert.equal(event.status,'confirmed');assert.equal(event.type,'casual');assert.equal(event.start_time,'14:00');assert.equal(event.capacity,'8');assert.equal(event.yes_count,1);
 });
-test('confirmed meetup API and announcement distinguish capacity from attendance',()=>{
+test('confirmed meetup announcement distinguishes capacity from attendance',()=>{
  const ctx=sandbox();ctx.config_=()=>({TEST_MODE:'FALSE',VENUE_NAME:'コミかる高崎店',SITE_URL:'https://example.com/'});ctx.now_=()=> 'now';
  ctx.objects_=n=>n==='EVENTS'?[{date:'2027-01-23',type:'casual',status:'confirmed',start_time:'14:00',venue:'コミかる高崎店',capacity:'8',yes_count:2,maybe_count:0,email:'private@example.com'}]:[];
- const data=ctx.publicData_('2027-01');assert.equal(data.events[0].capacity,8);assert.equal(data.events[0].attendance.confirmed,2);assert.ok(!JSON.stringify(data).includes('private@example.com'));
  const text=ctx.eventAnnouncementText_('2027-01');assert.ok(text.includes('1月23日（土） 14:00〜 旧枠モダン交流会'));assert.ok(text.includes('定員：8人'));assert.ok(!text.includes('大会の開催日'));
 });
 test('survey stays open until the end of its target month',()=>{
@@ -150,7 +148,7 @@ test('survey stays open until the end of its target month',()=>{
  now='2027-02-01T03:00:00Z';ctx.closeExpiredForms_();assert.equal(closed,1);assert.equal(forms[0].status,'closed');
 });
 
-test('public encounter forecasts show low attendance before any event is approved',()=>{
+test('public survey endpoint never includes encounter forecasts or counts',()=>{
  const ctx=sandbox();
  ctx.config_=()=>({TEST_MODE:'FALSE',VENUE_NAME:'会場',FNM_START_TIME:'20:00'});
  const existing={event_id:'2027-01-23-casual',date:'2027-01-23',type:'casual',status:'confirmed',start_time:'14:00',capacity:'8'};
@@ -161,10 +159,5 @@ test('public encounter forecasts show low attendance before any event is approve
  ];
  ctx.objects_=name=>({EVENTS:[existing],CANDIDATES:candidates,FORMS:[]}[name]);
  const events=ctx.publicData_('2027-01').events;
- assert.equal(events.length,3);
- assert.equal(events[0].status,'confirmed');
- assert.equal(events[0].capacity,8);
- assert.equal(events[0].attendance.confirmed,1);
- assert.equal(events.find(e=>e.date==='2027-01-22').startTime,'20:00');
- assert.equal(events.find(e=>e.date==='2027-01-24').status,'forecast');
+ assert.equal(events.length,0);
 });

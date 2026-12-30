@@ -75,8 +75,8 @@ function requireVerifiedEmail_(form){
 }
 function dateLabel_(date,holidays){const d=at_(date),weekday=['日','月','火','水','木','金','土'][d.getDay()];return Number(date.slice(5,7))+'月'+Number(date.slice(8,10))+'日（'+weekday+(holidays.has(date)?'・祝':'')+'）';}
 const SURVEY_CHOICES=['○ やる気がある','△ 行けたら行く','× 行けない'];
-const SURVEY_DESCRIPTION='旧枠モダンで遊びたい日を教えてください。回答はATLANTISの遭遇予報に反映され、大会や交流会の日程を決める参考にもなります。\n\n予定が変わったら、対象月の末日まで回答を変更できます。回答による参加義務や予約はありません。';
-function surveyTitle_(month){return Number(month.slice(0,4))+'年'+Number(month.slice(5,7))+'月｜旧枠モダン民 遭遇予報';}
+const SURVEY_DESCRIPTION='旧枠モダンで遊びたい日を教えてください。回答は、大会や交流会の日程を決める参考にします。\n\n予定が変わったら、対象月の末日まで回答を変更できます。回答による参加義務や予約はありません。';
+function surveyTitle_(month){return Number(month.slice(0,4))+'年'+Number(month.slice(5,7))+'月｜旧枠モダン 開催日アンケート';}
 function surveyQuestion_(slot,holidays){const kind={DAY:'大会',CASUAL:'交流会',FNM:'FNM'}[slot.category];return dateLabel_(slot.date,holidays)+'に'+kind+'が開かれたら'+(slot.category==='DAY'?'出たい':'参加したい')+'ですか？';}
 function slotFromQuestion_(title,month){if(/^\d{4}-\d{2}-\d{2}-(day|casual|fnm)$/.test(title))return title;const match=String(title).match(/^(\d{1,2})月(\d{1,2})日（[日月火水木金土](?:・祝)?）に(大会|交流会|FNM)が開かれたら/);if(!match||Number(match[1])!==Number(month.slice(5,7)))return '';const date=month+'-'+match[2].padStart(2,'0'),type={大会:'day',交流会:'casual',FNM:'fnm'}[match[3]];return date+'-'+type;}
 function createMonthlySurvey_(month){
@@ -312,18 +312,20 @@ function closeExpiredForms_(){
   if(expired.length)write_('FORMS',forms);
 }
 function purgeOldResponses_(){const months=Number(config_().RETENTION_MONTHS);if(!Number.isInteger(months)||months<1)return;const now=new Date(),cutoff=month_(new Date(now.getFullYear(),now.getMonth()-months,1));objects_('FORMS').filter(f=>f.month<cutoff).forEach(f=>{const form=FormApp.openById(f.form_id);if(form.getResponses().length)form.deleteAllResponses();});const kept=objects_('RESPONSES').filter(r=>r.month>=cutoff);write_('RESPONSES',kept);const used=new Set(kept.map(r=>r.member_id));write_('MEMBERS',objects_('MEMBERS').filter(m=>used.has(m.member_id)));}
-function publicData_(month){assertMonth_(month);const cfg=config_();if(cfg.TEST_MODE==='TRUE'||!productionReady_(cfg))return {schemaVersion:1,month,updatedAt:now_(),survey:{status:'unavailable',url:''},events:[]};const form=objects_('FORMS').find(f=>f.month===month&&f.status!=='superseded');const stored=objects_('EVENTS').filter(e=>String(e.date).startsWith(month)&&['confirmed','scheduled','review_required','forecast','cancelled'].includes(e.status));
-const candidates=objects_('CANDIDATES').filter(c=>c.month===month);
-const byId=new Map(candidates.map(c=>[c.slot_id,c]));
-const blockedDates=new Set(stored.filter(e=>e.type!=='fnm'&&e.status!=='forecast').map(e=>e.date));
-const forecasts=candidates.filter(c=>['CASUAL','FNM'].includes(c.category)&&!stored.some(e=>e.event_id===c.slot_id)&&(c.category==='FNM'||!blockedDates.has(c.date))).map(c=>({
-  event_id:c.slot_id,date:c.date,type:c.category==='FNM'?'fnm':'casual',status:'forecast',venue:cfg.VENUE_NAME,
-  start_time:c.category==='FNM'?cfg.FNM_START_TIME:cfg.CASUAL_START_TIME
-}));
-const events=stored.concat(forecasts).map(e=>{
-  const candidate=byId.get(e.type==='tournament'?e.date+'-day':e.event_id);
-  return {...e,yes_count:candidate?.yes_count??e.yes_count,maybe_count:candidate?.maybe_count??e.maybe_count};
-}).map(e=>({id:String(e.event_id),date:String(e.date),type:String(e.type),status:String(e.status),startTime:String(e.start_time||''),endTime:String(e.end_time||''),venue:String(e.venue||''),capacity:Number(e.capacity)>0?Number(e.capacity):null,attendance:{confirmed:Number(e.yes_count)||0,tentative:Number(e.maybe_count)||0}}));return {schemaVersion:1,month,updatedAt:now_(),survey:{status:form?.status||'unavailable',url:form?.form_url||''},events};}
+function publicData_(month){
+  assertMonth_(month);
+  const cfg=config_();
+  const form=cfg.TEST_MODE==='TRUE'||!productionReady_(cfg)
+    ? null
+    : objects_('FORMS').find(row=>row.month===month&&['open','closed'].includes(row.status));
+  return {
+    schemaVersion:1,
+    month,
+    updatedAt:now_(),
+    survey:{status:form?.status||'unavailable',url:form?.status==='open'?form.form_url:''},
+    events:[]
+  };
+}
 function doGet(e){let month=String(e?.parameter?.month||targetMonth_());try{const json=JSON.stringify(publicData_(month));const cb=String(e?.parameter?.callback||'');if(cb&&!/^atlantisScheduleCallback_[A-Za-z0-9_]+$/.test(cb))throw Error('Invalid callback');return ContentService.createTextOutput(cb?cb+'('+json+');':json).setMimeType(cb?ContentService.MimeType.JAVASCRIPT:ContentService.MimeType.JSON);}catch{return ContentService.createTextOutput(JSON.stringify({schemaVersion:1,error:'Invalid request'})).setMimeType(ContentService.MimeType.JSON);}}
 function runAllTests(){const cfg=config_();if(cfg.TEST_MODE!=='TRUE')throw Error('Enable TEST_MODE before tests');const month='2027-01',slots=candidateSlots_(month),days=slots.filter(s=>s.category==='DAY'),fnm=slots.filter(s=>s.category==='FNM');if(!days.length||!fnm.length)throw Error('Candidate generation failed');if(checkLineQuota().allowed)throw Error('Test mode quota guard failed');const data=publicData_(month);if(data.events.length||data.survey.url)throw Error('Test mode public guard failed');return {passed:true,dayCandidates:days.length,fnmCandidates:fnm.length,delivery:'blocked',publicData:'blocked'};}
 
