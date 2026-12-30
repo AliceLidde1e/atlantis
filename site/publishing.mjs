@@ -1,7 +1,7 @@
 // Apply at the public reader boundary, including when loading an older offline cache.
 // Source records remain available to the editor and repository validation.
-export function publicTournamentRecords(records){
- return records.filter(record=>record&&!record.sample&&typeof record.venue==='string'&&record.venue.normalize('NFKC').replace(/\s/g,'')==='コミかる高崎店');
+export function publicTournamentRecords(records,{eventIds=[]}={}){
+ return records.filter(record=>record&&!record.sample&&(eventIds.includes(record.id)||typeof record.venue==='string'&&record.venue.normalize('NFKC').replace(/\s/g,'')==='コミかる高崎店'));
 }
 
 // Shared by the offline editor, public result reader and pre-deploy validation.
@@ -20,7 +20,9 @@ export function validatePublishingData({cards=[],events=[],results=[],decks=[]}=
   const p=`events/${e.id}`;
   if(!text(e.title))fail(p,'名称が必要です');
   if(typeof e.sample!=='boolean')fail(p,'sampleはtrue/falseが必要です');
-  if(e.start||e.end||!e.sample){if(!timestamp(e.start)||(e.end!==null&&(!timestamp(e.end)||Date.parse(e.start)>=Date.parse(e.end))))fail(p,'開始・終了はタイムゾーン付き日時で、終了を後にしてください');}
+  if(e.date!==undefined&&e.date!==null){
+   if(!date(e.date)||e.start||e.end)fail(p,'開催日は実在するYYYY-MM-DD形式で、開始・終了日時と併用しないでください');
+  }else if(e.start||e.end||!e.sample){if(!timestamp(e.start)||(e.end!==null&&(!timestamp(e.end)||Date.parse(e.start)>=Date.parse(e.end))))fail(p,'開始・終了はタイムゾーン付き日時で、終了を後にしてください');}
   if(!e.sample&&(!text(e.venue)||!text(e.format)))fail(p,'会場と大会形式が必要です');
   if(e.capacity!==undefined&&(!integer(e.capacity)||e.capacity<1))fail(p,'定員は1以上の整数です');
   if(e.entryUrl){try{const u=new URL(e.entryUrl);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error();}catch{fail(p,'申込URLは認証情報を含まないHTTPSにしてください');}}

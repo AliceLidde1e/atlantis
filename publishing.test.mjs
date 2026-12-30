@@ -26,12 +26,16 @@ assert.deepEqual(publicTournamentRecords([
 ]).map(r=>r.id),['allowed']);
 assert.equal(publicTournamentRecords([{venue:'コミかる高崎店',standings:[]}]).length,1);
 assert.equal(publicTournamentRecords([{venue:'他会場',standings:[]}]).length,0);
+assert.deepEqual(publicTournamentRecords(live.events,{eventIds:['2027-01-11-team-modern']}).map(e=>e.id),['2027-01-11-team-modern','2027-01-23-casual']);
+assert.deepEqual(publicTournamentRecords(live.events).map(e=>e.id),['2027-01-23-casual']);
 console.log('Public results: 43 retained decks, 5 withdrawn decks, excluded event routes and source preservation OK');
 const deck={...structuredClone(live.decks[0]),id:'fixture-deck',name:'<script>bad</script>',author:'Player',event:'Fixture tournament',venue:'Fixture venue'};
 const event={id:'fixture-event',title:deck.event,venue:deck.venue,format:'Old Frame Modern',start:'2026-10-25T10:00:00+09:00',end:'2026-10-25T16:00:00+09:00',sample:false,entryUrl:'https://example.com/register'};
 const result={id:'fixture-result',eventId:event.id,title:deck.event,date:'2026-10-25',venue:deck.venue,source:'Fixture only',players:8,topCut:1,standings:[{rank:1,player:deck.author,wins:5,losses:1,draws:0,deckId:deck.id},{rank:2,player:'Second',wins:4,losses:1,draws:1,deckId:''}]};
 const valid={cards:live.cards,events:[event],decks:[deck],results:[result]};
 assert.deepEqual(validatePublishingData(valid),[]);
+assert.deepEqual(validatePublishingData({events:[live.events[0]]}),[]);
+for(const date of ['2027-02-30','2027-01-11T00:00:00+09:00'])assert(validatePublishingData({events:[{...live.events[0],date}]}).length);
 for(const mutate of [
  d=>d.events[0].entryUrl='javascript:alert(1)',d=>d.events[0].entryUrl='https://user:password@example.com',
  d=>d.events[0].start='2026-02-30T10:00:00+09:00',d=>d.events[0].end=d.events[0].start,

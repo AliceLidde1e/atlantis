@@ -17,7 +17,7 @@
 
 | ファイル | 内容・必須項目 |
 | --- | --- |
-| `events.json` | 配列。`id`, `title`, `sample`。実イベントは `start`, `end`（タイムゾーン付き日時・開始＜終了）, `venue`, `format` も必須。`address`, `fee`, `description`, `rules`, `entryUrl`, `entryLabel`, `entryNote` は案内用。申込URLは認証情報のないHTTPS。未設定なら申込ボタンなし |
+| `events.json` | 配列。`id`, `title`, `sample`。実イベントは `venue`, `format` と、`start`・`end`（タイムゾーン付き日時、終了未定なら `end:null`）または `date`（開催日のみ、YYYY-MM-DD）が必須。`dateLabel`, `reception`, `capacityText`, `address`, `fee`, `description`, `rules`, `entryUrl`, `entryLabel`, `entryNote` は案内用。申込URLは認証情報のないHTTPS。未設定なら申込ボタンなし |
 | `results.json` | 配列。`id`, `title`, `date`（実在するYYYY-MM-DD）, `venue`, `source`, `players`（正整数）, `topCut`（1〜参加人数）, `standings`（空でない配列）。`eventId` は対応する正式イベントがある場合に指定。架空の結果は公開しない |
 | `standings` の行 | `rank`, `player`, `wins`, `losses`, `draws`, `deckId`。勝敗は0以上の整数。順位は1〜参加人数。タイ順位は許可し、同一公開名の重複行は不可。`deckId` は上位枠内だけ。未公開なら空文字。大会名・会場・公開プレイヤー名は参照先のデッキと一致させる |
 | `decks.json` | 既存形式を維持。公開名・大会名・会場・入賞表記・出典・出典ID・英語テキスト等が必須。`main`, `side` は `{id: Oracle ID, qty: 正整数}` の配列。同一ゾーン内の重複IDは不可。メイン60枚以上、サイド15枚以下。英語テキストはID・枚数・順序と完全一致。`hero` は辞書内の代表カード。`sample:false` |
