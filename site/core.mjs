@@ -118,7 +118,7 @@ export function movePoolCard(pool,id,from,to=from==='main'?'side':'main'){
 }
 export function validOptionalDate(value){return value==null||value===''||(typeof value==='string'&&Number.isFinite(Date.parse(value)));}
 export function eventDate(value){return value==null||value===''?'未定':!validOptionalDate(value)?'日時を確認中':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value));}
-export function eventSortKey(event){return event.start?Date.parse(event.start):Infinity;}
+export function eventSortKey(event){return event.start?Date.parse(event.start):event.date?Date.parse(event.date+'T00:00:00+09:00'):Infinity;}
 
 export function deckHeading(line){const s=normalize(line).replace(/\s*\(\d+\)\s*$/,'').replace(/:$/,'').trim();return ['sideboard','サイドボード'].includes(s)?'side':['main','mainboard','メイン','メインボード'].includes(s)?'main':['maybe','maybeboard','検討中'].includes(s)?'maybe':null;}
 export function deckCardLookup(cards){
