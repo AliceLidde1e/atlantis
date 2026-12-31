@@ -89,3 +89,23 @@ assert(pub.html.indexOf('</details>')<pub.html.indexOf('<section class="deck-boa
 assert(local.html.indexOf('data-local-export')<local.html.indexOf('<section class="deck-board"'));
 assert(source.includes("$('#detail').addEventListener('click',event=>{\n if(event.target.closest('[data-deck-image]'))openDeckImage();"),'Deck Image is delegated above both the header and card body');
 console.log('Detail headers: toolbar round trips, collapsed Information, display-state restoration and original deck actions OK');
+
+// Card details keep rules, the scan and adoption information in reading order.
+Object.assign(state,{
+ cardMap:new Map([['spell',{id:'spell',ja:'呪文破',name:'Spell Blast',type:'Instant',manaCost:'{X}{U}'}]]),
+ decks:[{...published,main:[{id:'spell'}]}],
+ cardName:card=>card.ja||card.name,
+ cardRulesMarkup:()=>'<section class="card-rules">JPN-TXT / OracleTEXT</section>',
+ imageMarkup:()=>'<figure class="printing-image"><img class="card-image"></figure>'
+});
+vm.runInContext(source.slice(source.indexOf('function openCard(id){'),source.indexOf('async function copyPublishedDeck')),context);
+vm.runInContext("openCard('spell')",context);
+const card=renders.at(-1);
+assert.equal(card.type,'card');
+const positions=['card-detail-name','card-detail-mana','card-detail-type','card-rules','card-detail-image','このカードを使う掲載デッキ','data-deck="pub"'].map(value=>card.html.indexOf(value));
+assert(positions.every((position,index)=>position>=0&&(!index||position>positions[index-1])));
+const html=readFileSync(new URL('./site/index.html',import.meta.url),'utf8');
+const toolbarMarkup=html.match(/<dialog id="detail">([^\n]+)/)[1];
+assert(toolbarMarkup.indexOf('id="detail-actions"')<toolbarMarkup.indexOf('data-close="detail"'));
+assert(toolbarMarkup.indexOf('data-close="detail"')<toolbarMarkup.indexOf('id="detail-card-add-actions"'));
+console.log('Card detail: text, full-width image container, adoption information and toolbar DOM order OK');

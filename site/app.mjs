@@ -242,9 +242,11 @@ function showDetail(html,type,id,mode='visual'){
  $('#detail-back').hidden=(history.state?.detailDepth||1)<=1;
  $('#detail-feedback').hidden=true;$('#detail-feedback').textContent='';
  $('#detail-body').innerHTML=html;
- const actions=$('#detail-actions');
+ const actions=$('#detail-actions'),cardAddActions=$('#detail-card-add-actions');
+ cardAddActions.replaceChildren();
  if(type==='card'){
-  actions.innerHTML=`<div class="detail-add-actions" data-deck-add-actions ${draftActive?'':'hidden'}>${Object.keys(zones).map(zone=>`<button type="button" data-build-card="${esc(id)}" data-build-zone="${zone}">+ ${zones[zone]}</button>`).join('')}</div><button type="button" id="detail-open-storage">Deck Editor</button>`;
+  actions.innerHTML='<button type="button" id="detail-open-storage">Deck Editor</button>';
+  cardAddActions.innerHTML=`<div class="detail-add-actions" data-deck-add-actions ${draftActive?'':'hidden'}>${Object.keys(zones).map(zone=>`<button type="button" data-build-card="${esc(id)}" data-build-zone="${zone}">+ ${zones[zone]}</button>`).join('')}</div>`;
  }else if(type==='deck'||type==='local'){
   actions.innerHTML=`<div class="display-style" role="group" aria-label="Display Style"><span>Display Style</span>${['visual','list'].map(style=>`<button type="button" data-display-style="${style}" aria-pressed="${style===mode}">${style.toUpperCase()}</button>`).join('')}</div>`;
  }else actions.innerHTML='';
@@ -291,7 +293,7 @@ $('#detail-body').addEventListener('click',event=>{
 function openCard(id){
  const c=cardMap.get(id);if(!c)return;
  const related=decks.filter(d=>[...d.main,...d.side].some(l=>l.id===id));
- showDetail(`<div class="detail-top"><div>${imageMarkup(c)}</div><div><h1 class="card-detail-name"><span>${esc(cardName(c))}</span>${c.ja?`<span class="card-name-separator">/</span><span class="card-english-title">${esc(c.name)}</span>`:''}</h1>${c.manaCost?`<p class="card-detail-mana" aria-label="Mana Cost">${esc(c.manaCost)}</p>`:''}<p class="card-detail-type">${esc(c.type.replaceAll(' — ',' - '))}</p>${cardRulesMarkup(c)}</div></div><h2>このカードを使う掲載デッキ</h2>${related.length?related.map(d=>`<p class="related-deck"><button class="link-button" data-deck="${d.id}">${esc(d.name)}</button><span class="related-deck-info">${esc(d.author)} · ${confirmedDeckDate(d)?`開催日：<time datetime="${confirmedDeckDate(d)}">${confirmedDeckDate(d)}</time>`:'開催日未登録'}</span> ${d.sample?'<span class="badge">サンプル</span>':''}</p>`).join(''):'<p>掲載デッキには採用例がありません。</p>'}`,'card',id);
+ showDetail(`<div class="detail-top"><div class="card-detail-info"><h1 class="card-detail-name"><span>${esc(cardName(c))}</span>${c.ja?`<span class="card-name-separator">/</span><span class="card-english-title">${esc(c.name)}</span>`:''}</h1>${c.manaCost?`<p class="card-detail-mana" aria-label="Mana Cost">${esc(c.manaCost)}</p>`:''}<p class="card-detail-type">${esc(c.type.replaceAll(' — ',' - '))}</p>${cardRulesMarkup(c)}</div><div class="card-detail-image">${imageMarkup(c)}</div></div><h2>このカードを使う掲載デッキ</h2>${related.length?related.map(d=>`<p class="related-deck"><button class="link-button" data-deck="${d.id}">${esc(d.name)}</button><span class="related-deck-info">${esc(d.author)} · ${confirmedDeckDate(d)?`開催日：<time datetime="${confirmedDeckDate(d)}">${confirmedDeckDate(d)}</time>`:'開催日未登録'}</span> ${d.sample?'<span class="badge">サンプル</span>':''}</p>`).join(''):'<p>掲載デッキには採用例がありません。</p>'}`,'card',id);
 }
 
 async function copyPublishedDeck(button){
