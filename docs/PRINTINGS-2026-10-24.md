@@ -21,3 +21,20 @@
 - 上記サーバーで役畜の通常版候補の通信失敗後に7ED #287★へ切り替わり、「代替表示：FOIL版（画像取得失敗）」と表示されることを実ブラウザで確認。
 
 日本語名補正とPWAはこの変更に含まない。スマートフォン実機での検証は別途行う。
+
+## 2027-01-01：選択規則 v3（Alphaの誤植対策）
+
+Alpha固有の誤植がBetaで修正された現行カード6種は、英語表示・画像代替候補から該当Alpha版を除外する。Betaを最優先とし、取得できなければ既存の別版候補へ進む。日本語版とカードのOracleデータは変更しない。
+
+| カード | Alpha番号 → Beta番号 | 修正内容 |
+| --- | --- | --- |
+| Circle of Protection: Red | 12 → 13 | イラストレーターの誤記 |
+| Unsummon | 86 → 87 | ルール文の誤植 |
+| Orcish Artillery | 165 → 166 | マナコストの誤植（1R → 1RR） |
+| Birds of Paradise | 186 → 187 | 飛行の後の余分な記号 |
+| Force of Nature | 194 → 195 | 維持コストのマナ記号 |
+| Icy Manipulator | 248 → 249 | イラストレーター名の誤記 |
+
+Betaにも残る誤植・曖昧な旧ルール文があるため一括変更はしない。例えばGoblin King、Goblin Balloon Brigade、BlessingはAlphaとBetaで同様の問題が残るため今回は対象外。NightmareのBetaには印刷のにじみが知られる。現行Oracleとの一般的な時代差は対象外。今回の配信JSONは既存候補から対象Alphaだけを除外し、取得日時と日本語候補を保持した。再生成時にも生成スクリプトが同じ除外を適用する。
+
+参考: [Wizards公式：Alphaの誤植](https://magic.wizards.com/en/news/making-magic/25-random-things-about-magic-2009-02-16)、[Alpha/Betaの誤植と修正一覧](https://mtg.gameedu.eu/browse/set/lea/)、[Beta Nightmareの印刷ミス](https://shop.threeforonetrading.com/en-jp/blogs/news/mtg-beta)。
