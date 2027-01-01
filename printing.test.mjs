@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {printingOptions,printingFallbackReason,printingCaption} from './site/core.mjs';
 const snapshot=JSON.parse(readFileSync(new URL('./site/data/printings.json',import.meta.url)));
 const cards=JSON.parse(readFileSync(new URL('./site/data/cards.json',import.meta.url))).cards;
-assert.equal(snapshot.meta.ruleVersion,2);
+assert.equal(snapshot.meta.ruleVersion,3);
 assert.equal(Object.keys(snapshot.cards).length,1015);
 for(const c of cards){
  const record=snapshot.cards[c.id];
@@ -40,3 +40,19 @@ assert.match(printingOptions(record,'en').reason,/通常・非FOIL版なし/);
 assert.match(printingFallbackReason(record,'en',foil,{imageFailed:true}),/画像取得失敗/);
 assert.equal(printingCaption(ja),'JA ABC #1');
 console.log('Printing selection: all 1,015 cards/languages, known promos, missing images, foil-only and cross-language fallbacks OK');
+
+// Alpha corrections use Beta, with no erroneous Alpha fallback.
+for(const [name,number] of [['Circle of Protection: Red','13'],['Unsummon','87'],['Orcish Artillery','166'],['Birds of Paradise','187'],['Force of Nature','195'],['Icy Manipulator','249']]){
+ const record=snapshot.cards[cards.find(c=>c.name===name).id];
+ const selection=printingOptions(record,'en');
+ assert.equal(selection.target.set,'leb',name);
+ assert.equal(selection.choices[0].set,'leb',name);
+ assert.equal(selection.choices[0].number,number,name);
+ assert(!selection.choices.some(p=>p.set==='lea'),name+' must not fall back to Alpha');
+ assert.equal(selection.reason,'');
+ assert.equal(printingOptions(record,'ja').choices[0].lang,'ja');
+}
+for(const name of ['Lightning Bolt','Goblin King','Goblin Balloon Brigade','Nightmare','Blessing']){
+ const record=snapshot.cards[cards.find(c=>c.name===name).id];
+ assert.equal(printingOptions(record,'en').choices[0].set,'lea',name);
+}

@@ -15,7 +15,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RULE_VERSION = 2
+RULE_VERSION = 3
+# Alpha-only printing errors corrected in Beta (cards in the current pool).
+# See docs/PRINTINGS-2026-10-24.md. Do not use these as image fallbacks either.
+ALPHA_ERROR_NUMBERS = {'12', '86', '165', '186', '194', '248'}
 FIELDS = ('id oracle_id lang released_at set collector_number promo variation full_art '
           'border_color frame_effects games layout oversized image_status image_uris '
           'card_faces scryfall_uri digital set_type finishes').split()
@@ -24,6 +27,7 @@ FIELDS = ('id oracle_id lang released_at set collector_number promo variation fu
 def eligible(card, today):
     return ('paper' in card.get('games', []) and card.get('lang') in ('en', 'ja')
             and not card.get('digital') and not card.get('oversized')
+            and not (card.get('set') == 'lea' and card.get('collector_number') in ALPHA_ERROR_NUMBERS)
             and card.get('border_color') != 'gold'
             and card.get('set_type') not in ('memorabilia', 'token', 'minigame')
             and card.get('layout') not in ('token', 'double_faced_token', 'emblem', 'art_series')
